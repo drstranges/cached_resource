@@ -15,7 +15,7 @@ const defaultResourcePageSize = 15;
 const defaultIntersectionCount = 1;
 
 /// Callback to load items from the external source (server api, etc.)
-typedef LoadPageCallback<K, V> = Future<List<V>> Function(
+typedef LoadPageCallback<K, V> = Future<PageableResponse<V>> Function(
     K key, int offset, int limit);
 
 @Deprecated('Use PageableDataFactory instead')
@@ -209,7 +209,8 @@ class OffsetPageableResource<K, V> {
       _logger?.trace(LoggerLevel.debug,
           'PageableRes: Load next page with offset=[$offset]');
 
-      final nextPageItems = await _loadPage(key, offset, pageSize);
+      final nextPageResponse = await _loadPage(key, offset, pageSize);
+      final nextPageItems = nextPageResponse.items;
 
       return _cachedResource.updateCachedValue(key, (data) {
         if (data != currentData) {
@@ -219,9 +220,11 @@ class OffsetPageableResource<K, V> {
         }
         final oldItems = data?.items ?? <V>[];
         _assertIntersectedItems(oldItems, nextPageItems, expectedIntersection);
+        checkConsistency(data, nextPageResponse);
         return _pageableDataFactory.create(
           loadedAll: nextPageItems.length < pageSize,
           items: oldItems + nextPageItems.sublist(expectedIntersection),
+          meta: buildMeta(data, nextPageResponse),
         );
       });
     } catch (error, trace) {
@@ -261,7 +264,8 @@ class OffsetPageableResource<K, V> {
 
   Future<PageableData<V>> _loadFirstPage(K key) async {
     // Load first page
-    final items = await _loadPage(key, 0, pageSize);
+    final firstPageResponse = await _loadPage(key, 0, pageSize);
+    final items = firstPageResponse.items;
     // Try to detect if we can reuse cached data
     // to not reset cache to the first page.
     final cache =
@@ -272,7 +276,25 @@ class OffsetPageableResource<K, V> {
     return _pageableDataFactory.create(
       loadedAll: items.length < pageSize,
       items: items,
+      meta: buildMeta(null, firstPageResponse),
     );
+  }
+
+  /// Override this method to build meta information for the next page if needed.
+  Map<String, dynamic>? buildMeta(
+    PageableData<V>? data,
+    PageableResponse<V> nextPageResponse,
+  ) {
+    return nextPageResponse.meta;
+  }
+
+  /// Override this method to check consistency of the data.
+  /// If data is inconsistent, throw [InconsistentPageDataException].
+  void checkConsistency(
+    PageableData<V>? data,
+    PageableResponse<V> nextPageResponse,
+  ) {
+    // Do nothing by default.
   }
 
   /// Override this method to check if cache can be reused after invalidate.

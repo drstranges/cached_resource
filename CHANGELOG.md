@@ -1,3 +1,6 @@
+## 1.2.0
+* !!!BREAKING CHANGE!!! Refactor [SizePageableResource] and [OffsetPageableResource] to support metadata (total count, etc.)
+
 ## 1.1.7
 * [PAGEABLE] Add cache-related methods to [SizePageableResource] and [OffsetPageableResource]
 

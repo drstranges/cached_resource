@@ -29,6 +29,7 @@ class ProductStoreListCubit extends Cubit<_State> {
         emit(_State(
           items: resource.data!.items,
           loadedAll: resource.data!.loadedAll,
+          totalCount: resource.data!.totalCount,
           hasError: resource.isError,
         ));
       } else if (resource.isError) {
@@ -65,11 +66,13 @@ class _State {
     this.isLoading = false,
     this.loadedAll = false,
     this.items = const [],
+    this.totalCount = 0,
   });
 
   final bool hasError;
   final bool isLoading;
   final bool loadedAll;
+  final int totalCount;
   final List<ProductStore> items;
 }
 
@@ -96,10 +99,13 @@ class ProductStoreListPage extends StatelessWidget {
             }
           }, builder: (context, state) {
             return switch (state) {
-              _State(items: final items) when items.isNotEmpty => StoreList(
+              _State(items: final items, totalCount: final totalCount)
+                  when items.isNotEmpty =>
+                StoreList(
                   items,
                   productId: productId,
                   loadedAll: state.loadedAll,
+                  totalCount: totalCount,
                 ),
               _State(hasError: true) => ErrorStateWidget(onRetry: () {
                   context.read<ProductStoreListCubit>().refresh(productId);
@@ -115,7 +121,7 @@ class ProductStoreListPage extends StatelessWidget {
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           Di.api.addProductStoreOnTop(
-            productId, 'New Store #${DateTime.now().toIso8601String()}');
+              productId, 'New Store #${DateTime.now().toIso8601String()}');
         },
         child: const Icon(Icons.add),
       ),
@@ -128,11 +134,13 @@ class StoreList extends StatelessWidget {
     this._items, {
     required this.loadedAll,
     required this.productId,
+    required this.totalCount,
     super.key,
   });
 
   final String productId;
   final bool loadedAll;
+  final int totalCount;
   final List<ProductStore> _items;
 
   @override
@@ -140,23 +148,28 @@ class StoreList extends StatelessWidget {
     final itemCount = _items.length;
     return RefreshIndicator(
       onRefresh: () => context.read<ProductStoreListCubit>().refresh(productId),
-      child: ListView.builder(
-        itemBuilder: (context, index) {
-          if (!loadedAll && index == itemCount) {
-            context
-                .read<ProductStoreListCubit>()
-                .onLoadMore(productId);
-            // Load more indicator in the end of the list
-            return Container(
-                padding: const EdgeInsets.all(8.0),
-                alignment: Alignment.center,
-                child: const CircularProgressIndicator(),
-            );
-          }
+      child: Column(
+        children: [
+          Text('Total stores: $totalCount, loaded: $itemCount'),
+          Expanded(
+            child: ListView.builder(
+              itemBuilder: (context, index) {
+                if (!loadedAll && index == itemCount) {
+                  context.read<ProductStoreListCubit>().onLoadMore(productId);
+                  // Load more indicator in the end of the list
+                  return Container(
+                    padding: const EdgeInsets.all(8.0),
+                    alignment: Alignment.center,
+                    child: const CircularProgressIndicator(),
+                  );
+                }
 
-          return ListTile(title: Text(_items[index].name));
-        },
-        itemCount: loadedAll ? itemCount : itemCount + 1,
+                return ListTile(title: Text(_items[index].name));
+              },
+              itemCount: loadedAll ? itemCount : itemCount + 1,
+            ),
+          ),
+        ],
       ),
     );
   }

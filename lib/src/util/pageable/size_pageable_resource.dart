@@ -11,20 +11,11 @@ const defaultPageableResourcePageSize = 15;
 
 /// Callback to load items from the external source (server api, etc.)
 /// Page starts from 1.
-typedef LoadPageableCallback<K, V, R> = Future<PageableResponse<V, R>> Function(
+typedef LoadPageableCallback<K, V> = Future<PageableResponse<V>> Function(
     K key, int page, int size);
 
-/// Represents pageable data with items and optional meta information.
-/// Meta information can be used to store additional data like total count, etc.
-class PageableResponse<V, R> {
-  PageableResponse(this.items, {this.meta});
-
-  final List<V> items;
-  final R? meta;
-}
-
 /// Cached resource that allows pageable loading by page and size.
-class SizePageableResource<K, V, R> {
+class SizePageableResource<K, V> {
   /// Creates pageable resource with custom storage
   ///
   /// [loadPage] - callback to load items from the external source (server api, etc.). Page starts from 1.
@@ -40,7 +31,7 @@ class SizePageableResource<K, V, R> {
   /// (it means that data on the server was changed and we need to reload all items).
   SizePageableResource({
     required ResourceStorage<K, SizePageableData<V>> storage,
-    required LoadPageableCallback<K, V, R> loadPage,
+    required LoadPageableCallback<K, V> loadPage,
     CacheDuration<K, SizePageableData<V>> cacheDuration =
         const CacheDuration.neverStale(),
     SizePageableDataFactory<V>? pageableDataFactory,
@@ -68,7 +59,7 @@ class SizePageableResource<K, V, R> {
   /// (it means that data on the server was changed and we need to reload all items).
   SizePageableResource.inMemory(
     String storageName, {
-    required LoadPageableCallback<K, V, R> loadPage,
+    required LoadPageableCallback<K, V> loadPage,
     CacheDuration<K, SizePageableData<V>> cacheDuration =
         const CacheDuration.neverStale(),
     this.pageSize = defaultPageableResourcePageSize,
@@ -107,7 +98,7 @@ class SizePageableResource<K, V, R> {
   /// Otherwise, the default JSON decoder will be used.
   SizePageableResource.persistent(
     String storageName, {
-    required LoadPageableCallback<K, V, R> loadPage,
+    required LoadPageableCallback<K, V> loadPage,
     CacheDuration<K, SizePageableData<V>> cacheDuration =
         const CacheDuration.neverStale(),
     StorageDecoder<V>? decode,
@@ -145,7 +136,7 @@ class SizePageableResource<K, V, R> {
   final SizePageableDataFactory<V> _pageableDataFactory;
 
   final CacheDuration<K, SizePageableData<V>> _cacheDuration;
-  final LoadPageableCallback<K, V, R> _loadPage;
+  final LoadPageableCallback<K, V> _loadPage;
   final ResourceLogger? _logger;
 
   late final CachedResource<K, SizePageableData<V>> _cachedResource =
@@ -308,18 +299,18 @@ class SizePageableResource<K, V, R> {
   }
 
   /// Override this method to build meta information for the next page if needed.
-  String? buildMeta(
+  Map<String, dynamic>? buildMeta(
     SizePageableData<V>? data,
-    PageableResponse<V, R> nextPageResponse,
+    PageableResponse<V> nextPageResponse,
   ) {
-    return null;
+    return nextPageResponse.meta;
   }
 
   /// Override this method to check consistency of the data.
   /// If data is inconsistent, throw [InconsistentPageDataException].
   void checkConsistency(
     SizePageableData<V>? data,
-    PageableResponse<V, R> nextPageResponse,
+    PageableResponse<V> nextPageResponse,
   ) {
     // Do nothing by default.
   }
@@ -330,11 +321,11 @@ class SizePageableResource<K, V, R> {
   /// [firstPageResponse] - response of the first page after [invalidate].
   bool canReuseCache(
     SizePageableData<V> cache,
-    PageableResponse<V, R> firstPageResponse,
+    PageableResponse<V> firstPageResponse,
   ) =>
       false;
 
   /// Override this method to check if all items are loaded.
-  bool isLoadedAll(PageableResponse<V, R> response, int pageSize) =>
+  bool isLoadedAll(PageableResponse<V> response, int pageSize) =>
       response.items.length < pageSize;
 }

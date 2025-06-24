@@ -58,16 +58,17 @@ class ProductApi {
         return product.id.hashCode.toRadixString(16);
       });
 
-  Future<List<ProductStore>> getProductStoresPageable(
+  Future<ApiPageableResponse<ProductStore>> getProductStoresPageable(
           String productId, int offset, int limit) =>
       Future.delayed(const Duration(seconds: 1), () {
         final productTitle =
             _products.firstWhere((product) => product.id == productId).title;
         final allItems = _getAllProductStores(productId, productTitle);
-        return allItems.skip(offset).take(limit).toList();
+        final items = allItems.skip(offset).take(limit).toList();
+        return ApiPageableResponse(items: items, totalCount: allItems.length);
       });
 
-  Future<List<ProductStore>> getProductStoresPageSizable(
+  Future<ApiPageableResponse<ProductStore>> getProductStoresPageSizable(
           String productId, int page, int size) =>
       Future.delayed(const Duration(seconds: 1), () {
         debugPrint('getProductStoresPageSizable: $page, $size');
@@ -87,6 +88,32 @@ class ProductApi {
 int _priceFactor = 1;
 
 String _priceByIndex(int index) => '\$${index * 100 + _priceFactor}';
+
+class ApiPageableResponse<T> {
+  final List<T> items;
+  final int totalCount;
+
+  ApiPageableResponse({required this.items, required this.totalCount});
+
+  Map<String, dynamic> toJson() {
+    return {
+      'items': items,
+      'totalCount': totalCount,
+    };
+  }
+
+  factory ApiPageableResponse.fromJson(
+    Map<String, dynamic> json,
+    T Function(Map<String, dynamic>) decodeItem,
+  ) {
+    return ApiPageableResponse(
+      items: (json['items'] as List<dynamic>)
+          .map((itemJson) => decodeItem(itemJson as Map<String, dynamic>))
+          .toList(),
+      totalCount: json['totalCount'] as int,
+    );
+  }
+}
 
 class Product {
   final String id;

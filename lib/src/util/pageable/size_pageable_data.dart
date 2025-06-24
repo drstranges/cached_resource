@@ -25,7 +25,7 @@ interface class SizePageableData<V> {
   final List<V> items;
 
   /// Additional data that can be used by the client. For example, total count.
-  final String? meta;
+  final Map<String, dynamic>? meta;
 
   /// Converts [SizePageableData] to JSON.
   /// Used by storages that stores a value in JSON format.
@@ -48,7 +48,7 @@ interface class SizePageableData<V> {
     return SizePageableData<V>(
       nextPage: map['nextPage'] as int?,
       items: items,
-      meta: map['meta'] as String?,
+      meta: map['meta'] as Map<String, dynamic>?,
     );
   }
 
@@ -65,11 +65,13 @@ interface class SizePageableData<V> {
       other is SizePageableData &&
           runtimeType == other.runtimeType &&
           nextPage == other.nextPage &&
-          DeepCollectionEquality().equals(items, other.items);
+          DeepCollectionEquality().equals(items, other.items) &&
+          DeepCollectionEquality().equals(meta, other.meta);
 
   @override
   int get hashCode => Object.hash(
         nextPage,
+        meta,
         Object.hashAll(items),
       );
 }
@@ -87,7 +89,7 @@ interface class SizePageableDataFactory<V> {
   SizePageableData<V> create({
     required int? nextPage,
     required List<V> items,
-    String? meta,
+    Map<String, dynamic>? meta,
   }) =>
       SizePageableData<V>(nextPage: nextPage, items: items, meta: meta);
 }

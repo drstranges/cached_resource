@@ -21,7 +21,7 @@ interface class PageableData<V> {
   final List<V> items;
 
   /// Additional data that can be used by the client. For example, total count.
-  final String? meta;
+  final Map<String, dynamic>? meta;
 
   /// Converts [PageableData] to JSON.
   /// Used by storages that stores a value in JSON format.
@@ -44,7 +44,7 @@ interface class PageableData<V> {
     return PageableData<V>(
       loadedAll: map['loadedAll'] as bool,
       items: items,
-      meta: map['meta'] as String?,
+      meta: map['meta'] as Map<String, dynamic>?,
     );
   }
 
@@ -61,11 +61,13 @@ interface class PageableData<V> {
       other is PageableData &&
           runtimeType == other.runtimeType &&
           loadedAll == other.loadedAll &&
-          DeepCollectionEquality().equals(items, other.items);
+          DeepCollectionEquality().equals(items, other.items) &&
+          DeepCollectionEquality().equals(meta, other.meta);
 
   @override
   int get hashCode => Object.hash(
         loadedAll,
+        meta,
         Object.hashAll(items),
       );
 }
@@ -83,7 +85,7 @@ interface class PageableDataFactory<V> {
   PageableData<V> create({
     required bool loadedAll,
     required List<V> items,
-    String? meta,
+    Map<String, dynamic>? meta,
   }) =>
       PageableData<V>(loadedAll: loadedAll, items: items, meta: meta);
 }
