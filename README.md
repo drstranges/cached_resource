@@ -12,6 +12,23 @@ a single network request will be called and all listeners receive a new value.
 
 To use this plugin, add `cached_resource` as a dependency in your pubspec.yaml file.
 
+```yaml
+dependencies:
+  cached_resource: ^1.3.0
+  # Optional storages, see below:
+  resource_storage_hive: ^1.1.0
+  resource_storage_secure: ^1.1.0
+```
+
+Requirements:
+
+| Package                   | Version | Dart   | Flutter |
+|---------------------------|---------|--------|---------|
+| `cached_resource`         | 1.3.0   | >= 3.8 | -       |
+| `resource_storage`        | 1.1.0   | >= 3.8 | -       |
+| `resource_storage_hive`   | 1.1.0   | >= 3.8 | >= 3.32 |
+| `resource_storage_secure` | 1.1.0   | >= 3.8 | >= 3.32 |
+
 ### Resource Storage
 
 From the box there is only In-Memory storage shipped with the package.
@@ -22,7 +39,9 @@ Other storages should be added as new dependencies:
    storage based on [hive](https://pub.dev/packages/hive) with simple JSON decoder.
 2. [resource_storage_secure](https://pub.dev/packages/resource_storage_secure) - secure persistent
    storage based [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage) with
-   simple JSON decoder.
+   simple JSON decoder. Since version 1.1.0 it uses `flutter_secure_storage` v10: on Android
+   the minimum SDK is 23 and the data stored by previous versions is migrated automatically
+   on first access.
 
 ### Configuration
 
@@ -207,9 +226,9 @@ void foo() async {
 
 To listen for resource updates, call `cachedResource.asStream(key)`.
 It will emit `Resource` that can be one of 3 states:
- - `Resoorce.loading(data)` - fetch request triggered. `Resource.data` may contain old cached value.
- - `Resoorce.success(data)` - fetch request completed with fresh data or cache is not stale yet. `Resource.data` contains non null fresh value.
- - `Resoorce.error(data, error)` - fetch request completed with error. `Resource.data` may contain old cached value.
+ - `Resource.loading(data)` - fetch request triggered. `Resource.data` may contain old cached value.
+ - `Resource.success(data)` - fetch request completed with fresh data or cache is not stale yet. `Resource.data` contains non null fresh value.
+ - `Resource.error(data, error)` - fetch request completed with error. `Resource.data` may contain old cached value.
 
 ```dart
 void startListening() async {
@@ -242,3 +261,46 @@ void deleteCategory(String categoryId) async {
 ## Contribution
 
 Any contribution is welcome!
+
+### Tests
+
+Run unit tests of the package:
+
+```shell
+dart test
+```
+
+### Pre-release check
+
+Before a release, run the integration test of the [example](example) app on an emulator
+or a device. It checks the package together with real persistent
+([resource_storage_hive](https://pub.dev/packages/resource_storage_hive)) and secure
+([resource_storage_secure](https://pub.dev/packages/resource_storage_secure)) storages
+and launches the example app.
+
+```shell
+cd example
+flutter devices # to find the device id
+flutter test integration_test/pre_release_test.dart -d <deviceId>
+```
+
+Warning: the test deletes all data stored by the example app on the device.
+
+To check not yet published versions of the storage packages together with this package,
+create `pubspec_overrides.yaml` (do not commit it) next to `pubspec.yaml` and
+`example/pubspec.yaml` with paths to local copies of the packages:
+
+```yaml
+# example/pubspec_overrides.yaml
+dependency_overrides:
+  resource_storage:
+    path: ../../resource_storage
+  resource_storage_hive:
+    path: ../../resource_storage_hive
+  resource_storage_secure:
+    path: ../../resource_storage_secure
+```
+
+The packages depend on each other, so publish them in this order:
+`resource_storage`, then `resource_storage_hive` and `resource_storage_secure`,
+then `cached_resource`.

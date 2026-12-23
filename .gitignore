@@ -27,3 +27,6 @@ migrate_working_dir/
 **/doc/api/
 .dart_tool/
 build/
+
+# Local overrides to test not yet published versions of dependencies
+pubspec_overrides.yaml
