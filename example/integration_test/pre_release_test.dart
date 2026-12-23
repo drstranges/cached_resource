@@ -292,6 +292,31 @@ void main() {
       await subscription.cancel();
     });
 
+    testWidgets('long and non ASCII keys are supported', (tester) async {
+      CachedResource<String, String> create() =>
+          CachedResource<String, String>.persistent('it_keys',
+              fetch: (key) async => 'value of ${key.hashCode}');
+
+      final keys = [
+        'ключ ✓',
+        '鍵' * 200,
+        'https://example.com/${'path/' * 100}?a',
+        'https://example.com/${'path/' * 100}?b',
+      ];
+      for (final key in keys) {
+        final fetched = await create().get(key).timeout(_timeout);
+        expect(_describe(fetched), 'success(value of ${key.hashCode})');
+      }
+      for (final key in keys) {
+        expect(await create().getCachedValue(key), 'value of ${key.hashCode}');
+      }
+      // Storage is still readable and values can be removed one by one
+      await create().remove(keys[2]).timeout(_timeout);
+      expect(await create().getCachedValue(keys[2]), isNull);
+      expect(await create().getCachedValue(keys[3]),
+          'value of ${keys[3].hashCode}');
+    });
+
     testWidgets('offset pageable resource restores pages and meta',
         (tester) async {
       final server = _StoreServer();
@@ -399,6 +424,22 @@ void main() {
       await create().remove('a').timeout(_timeout);
       expect(await create().getCachedValue('a'), isNull);
       expect(await create().getCachedValue('b'), 'secret of b #2');
+    });
+
+    testWidgets('any string can be used as key', (tester) async {
+      CachedResource<String, String> create() =>
+          CachedResource<String, String>.secure('it_secure_keys');
+      await create().clearAll().timeout(_timeout);
+
+      final keys = ['a:b', 'ключ ✓', 'https://example.com/${'p/' * 200}'];
+      for (final key in keys) {
+        await create().putValue(key, 'value of ${key.hashCode}');
+      }
+      for (final key in keys) {
+        expect(await create().getCachedValue(key), 'value of ${key.hashCode}');
+      }
+      await create().clearAll().timeout(_timeout);
+      expect(await create().getCachedValue(keys.first), isNull);
     });
 
     testWidgets('clearAll clears only own storage', (tester) async {
