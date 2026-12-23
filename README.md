@@ -24,7 +24,7 @@ Requirements:
 
 | Package                   | Version | Dart   | Flutter |
 |---------------------------|---------|--------|---------|
-| `cached_resource`         | 1.3.0   | >= 3.8 | -       |
+| `cached_resource`         | 1.3.1   | >= 3.8 | -       |
 | `resource_storage`        | 1.1.0   | >= 3.8 | -       |
 | `resource_storage_hive`   | 2.0.0   | >= 3.8 | >= 3.32 |
 | `resource_storage_secure` | 2.0.0   | >= 3.8 | >= 3.35 |

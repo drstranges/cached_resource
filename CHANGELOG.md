@@ -1,3 +1,8 @@
+## 1.3.1
+* Update README: current versions of storage packages (resource_storage_hive 2.0.0,
+  resource_storage_secure 2.0.0), requirements and pre-release check
+* Example uses resource_storage_hive 2.0.0 and resource_storage_secure 2.0.0
+
 ## 1.3.0
 * Require Dart 3.8
 
