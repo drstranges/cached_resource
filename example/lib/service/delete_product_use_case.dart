@@ -32,9 +32,8 @@ class DeleteProductUseCase {
     // want to repeat fetching from a server.
     await productRepository.removeProductFromCache(productId);
     //clear cache for product details byt productId
-    productDetailsRepository.remove(productId);
-    productDetailsRepository.remove(productId);
-    secretCodeRepository.remove(productId);
-    storePageableRepository.remove(productId);
+    await productDetailsRepository.remove(productId);
+    await secretCodeRepository.remove(productId);
+    await storePageableRepository.remove(productId);
   }
 }
