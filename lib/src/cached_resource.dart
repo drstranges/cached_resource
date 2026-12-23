@@ -51,6 +51,11 @@ import 'util/utils.dart';
 ///   //handle wallet...
 /// }
 /// ```
+///
+/// Note: for each requested key the resource keeps a small internal object
+/// (and the last emitted value if `internalCacheEnabled`) in memory
+/// until [remove] or [clearAll] with `closeSubscriptions: true` is called.
+/// Keep it in mind if you use a large or unbounded set of keys.
 class CachedResource<K, V> {
   /// Creates Cached resource with provided [storage].
   ///
@@ -63,7 +68,8 @@ class CachedResource<K, V> {
   /// [cacheDuration] used to check if cache is stale. If cache is stale
   /// then new fetch request will be triggered.
   /// If [fetch] is not set then [cacheDuration] is ignored.
-  /// Set [CacheDuration.neverStale] to never stale cache.
+  /// By default ([CacheDuration.neverStale]) cache never gets stale
+  /// until [invalidate] is called.
   ///
   /// By default, the last emitted success value is keeping in the internal
   /// cache to emit [Resource.loading] state as soon as possible. To disable
@@ -72,12 +78,15 @@ class CachedResource<K, V> {
   CachedResource({
     required ResourceStorage<K, V> storage,
     FetchCallable<K, V>? fetch,
-    CacheDuration<K, V> cacheDuration = const CacheDuration.neverStale(),
+    CacheDuration<K, V>? cacheDuration,
     bool internalCacheEnabled = true,
   })  : _fetch = fetch,
         _storage = storage,
         _internalCacheEnabled = internalCacheEnabled,
-        _cacheDuration = cacheDuration;
+        // Not a const default value: a const default can not depend on
+        // [K] and [V], so it would be created as CacheDuration<Never, Never>
+        // and fail with a TypeError on first usage.
+        _cacheDuration = cacheDuration ?? CacheDuration<K, V>.neverStale();
 
   /// Creates CachedResource with In-Memory storage.
   ///
@@ -90,7 +99,7 @@ class CachedResource<K, V> {
   CachedResource.inMemory(
     String cacheName, {
     FetchCallable<K, V>? fetch,
-    CacheDuration<K, V> cacheDuration = const CacheDuration.neverStale(),
+    CacheDuration<K, V>? cacheDuration,
   }) : this(
           storage: ResourceConfig.instance.inMemoryStorageFactory
               .createStorage<K, V>(
@@ -119,7 +128,7 @@ class CachedResource<K, V> {
     String cacheName, {
     FetchCallable<K, V>? fetch,
     StorageDecoder<V>? decode,
-    CacheDuration<K, V> cacheDuration = const CacheDuration.neverStale(),
+    CacheDuration<K, V>? cacheDuration,
     StorageExecutor? executor,
   }) : this(
           storage: ResourceConfig.instance
@@ -156,7 +165,7 @@ class CachedResource<K, V> {
     String cacheName, {
     FetchCallable<K, V>? fetch,
     StorageDecoder<V>? decode,
-    CacheDuration<K, V> cacheDuration = const CacheDuration.neverStale(),
+    CacheDuration<K, V>? cacheDuration,
     bool internalCacheEnabled = false,
   }) : this(
           storage: ResourceConfig.instance
@@ -276,10 +285,16 @@ class CachedResource<K, V> {
 
   /// Completely clears resource storage used for cache
   Future<void> clearAllCache() => _lock.synchronized(() async {
+        // Notify resources before clearing the storage, so a fetch that is
+        // in flight right now will not write its result back to the storage.
         for (final resource in _resources.values) {
           resource.clearInternalCache();
         }
         await _storage.clear();
+        // And once more for a value that was read while storage was clearing.
+        for (final resource in _resources.values) {
+          resource.clearInternalCache();
+        }
       });
 
   Future<NetworkBoundResource<K, V>> _ensureResource(K key) =>

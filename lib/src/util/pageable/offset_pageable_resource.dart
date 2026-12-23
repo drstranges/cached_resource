@@ -29,8 +29,7 @@ class OffsetPageableResource<K, V> {
   OffsetPageableResource({
     required ResourceStorage<K, PageableData<V>> storage,
     required LoadPageCallback<K, V> loadPage,
-    CacheDuration<K, PageableData<V>> cacheDuration =
-        const CacheDuration.neverStale(),
+    CacheDuration<K, PageableData<V>>? cacheDuration,
     PageableDataFactory<V>? pageableDataFactory,
     this.pageSize = defaultResourcePageSize,
     this.intersectionCount = defaultIntersectionCount,
@@ -38,7 +37,7 @@ class OffsetPageableResource<K, V> {
   })  : assert(intersectionCount >= 0),
         assert(pageSize > intersectionCount),
         _loadPage = loadPage,
-        _cacheDuration = cacheDuration,
+        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
         _logger = logger ?? ResourceConfig.instance.logger,
         _storage = storage,
         _pageableDataFactory = pageableDataFactory ?? PageableDataFactory<V>();
@@ -47,15 +46,17 @@ class OffsetPageableResource<K, V> {
   OffsetPageableResource.inMemory(
     String storageName, {
     required LoadPageCallback<K, V> loadPage,
-    CacheDuration<K, PageableData<V>> cacheDuration =
-        const CacheDuration.neverStale(),
+    CacheDuration<K, PageableData<V>>? cacheDuration,
+    PageableDataFactory<V>? pageableDataFactory,
     this.pageSize = defaultResourcePageSize,
     this.intersectionCount = defaultIntersectionCount,
     ResourceLogger? logger,
-  })  : _loadPage = loadPage,
-        _cacheDuration = cacheDuration,
+  })  : assert(intersectionCount >= 0),
+        assert(pageSize > intersectionCount),
+        _loadPage = loadPage,
+        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
         _logger = logger ?? ResourceConfig.instance.logger,
-        _pageableDataFactory = PageableDataFactory<V>(),
+        _pageableDataFactory = pageableDataFactory ?? PageableDataFactory<V>(),
         _storage = ResourceConfig.instance.inMemoryStorageFactory
             .createStorage<K, PageableData<V>>(
           storageName: storageName,
@@ -69,16 +70,17 @@ class OffsetPageableResource<K, V> {
   OffsetPageableResource.persistent(
     String storageName, {
     required LoadPageCallback<K, V> loadPage,
-    CacheDuration<K, PageableData<V>> cacheDuration =
-        const CacheDuration.neverStale(),
+    CacheDuration<K, PageableData<V>>? cacheDuration,
     StorageDecoder<V>? decode,
     StorageDecoder<PageableData<V>>? decodePageableData,
     PageableDataFactory<V>? pageableDataFactory,
     this.pageSize = defaultResourcePageSize,
     this.intersectionCount = defaultIntersectionCount,
     ResourceLogger? logger,
-  })  : _loadPage = loadPage,
-        _cacheDuration = cacheDuration,
+  })  : assert(intersectionCount >= 0),
+        assert(pageSize > intersectionCount),
+        _loadPage = loadPage,
+        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
         _logger = logger ?? ResourceConfig.instance.logger,
         _pageableDataFactory = pageableDataFactory ?? PageableDataFactory<V>(),
         _storage = ResourceConfig.instance
@@ -110,7 +112,9 @@ class OffsetPageableResource<K, V> {
   final CacheDuration<K, PageableData<V>> _cacheDuration;
   final LoadPageCallback<K, V> _loadPage;
   final ResourceLogger? _logger;
-  bool _loading = false;
+
+  /// Keys for which the next page is loading right now.
+  final _loadingKeys = <K>{};
 
   late final CachedResource<K, PageableData<V>> _cachedResource =
       CachedResource(
@@ -180,6 +184,10 @@ class OffsetPageableResource<K, V> {
   Future<PageableData<V>?> getCachedValue(K key, {bool synchronized = true}) =>
       _cachedResource.getCachedValue(key, synchronized: synchronized);
 
+  /// Puts new value to cache and emits Resource.success(value)
+  Future<void> putValue(K key, PageableData<V> value) =>
+      _cachedResource.putValue(key, value);
+
   /// Loads next page of pageable data and updates cache.
   ///
   /// [skipIfLoadedAll] - if true, then will not load next page if all items
@@ -189,8 +197,7 @@ class OffsetPageableResource<K, V> {
   /// Throws [InconsistentPageDataException] when detected that data
   /// was changed on the remote side, so we need to invalidate all data.
   Future<void> loadNextPage(K key, {bool skipIfLoadedAll = false}) async {
-    if (_loading) return;
-    _loading = true;
+    if (!_loadingKeys.add(key)) return;
     _logger?.trace(LoggerLevel.debug, 'PageableRes: Load next page requested');
     try {
       final currentData = (await _cachedResource.getCachedValue(key));
@@ -212,7 +219,7 @@ class OffsetPageableResource<K, V> {
       final nextPageResponse = await _loadPage(key, offset, pageSize);
       final nextPageItems = nextPageResponse.items;
 
-      return _cachedResource.updateCachedValue(key, (data) {
+      await _cachedResource.updateCachedValue(key, (data) {
         if (data != currentData) {
           _logger?.trace(LoggerLevel.warning,
               'PageableRes: Cached data was changed during loading next page => ignore next page data');
@@ -232,7 +239,7 @@ class OffsetPageableResource<K, V> {
           error, trace);
       rethrow;
     } finally {
-      _loading = false;
+      _loadingKeys.remove(key);
     }
   }
 

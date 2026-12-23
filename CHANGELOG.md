@@ -1,3 +1,17 @@
+## 1.2.1
+* Fix `TypeError` (and endless loading) on second load of a resource created with default `cacheDuration`
+* Fix `CacheDuration(days, hours, minutes, seconds)`: duration was 1000 times longer than requested
+* Fix resource stuck in loading state after an error of storage or a synchronous error of `fetch`: now `Resource.error` is emitted
+* Fix `StateError` in [remove] and [clearAll] called while fetch is in flight
+* Fix result of in-flight fetch stored to cache after [clearAll]/[clearAllCache]/[remove]: now it is dropped (and fetched again if resource was not closed)
+* [invalidate] now makes cache stale regardless of `CacheDuration` (previously ignored by `CacheDuration.neverStale` if resource was not listened)
+* [invalidate] and `forceReload` now wait for the result of reload if another fetch was already in flight
+* [invalidate] now propagates storage errors
+* [PAGEABLE] `loadNextPage` for one key is not ignored anymore while next page for another key is loading
+* [PAGEABLE] `PageableData`, `SizePageableData` and their factories can be extended now
+* [PAGEABLE] Add `putValue` to [OffsetPageableResource] and `pageableDataFactory` to `inMemory` constructors
+* Fix `hashCode` of [Resource], [PageableData], [SizePageableData] and [PageableResponse] to be consistent with `==`
+
 ## 1.2.0
 * !!!BREAKING CHANGE!!! Refactor [SizePageableResource] and [OffsetPageableResource] to support metadata (total count, etc.)
 

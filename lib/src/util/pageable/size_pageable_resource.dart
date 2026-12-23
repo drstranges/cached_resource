@@ -32,14 +32,13 @@ class SizePageableResource<K, V> {
   SizePageableResource({
     required ResourceStorage<K, SizePageableData<V>> storage,
     required LoadPageableCallback<K, V> loadPage,
-    CacheDuration<K, SizePageableData<V>> cacheDuration =
-        const CacheDuration.neverStale(),
+    CacheDuration<K, SizePageableData<V>>? cacheDuration,
     SizePageableDataFactory<V>? pageableDataFactory,
     this.pageSize = defaultPageableResourcePageSize,
     this.duplicatesDetectionEnabled = true,
     ResourceLogger? logger,
   })  : _loadPage = loadPage,
-        _cacheDuration = cacheDuration,
+        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
         _logger = logger ?? ResourceConfig.instance.logger,
         _storage = storage,
         _pageableDataFactory =
@@ -60,15 +59,16 @@ class SizePageableResource<K, V> {
   SizePageableResource.inMemory(
     String storageName, {
     required LoadPageableCallback<K, V> loadPage,
-    CacheDuration<K, SizePageableData<V>> cacheDuration =
-        const CacheDuration.neverStale(),
+    CacheDuration<K, SizePageableData<V>>? cacheDuration,
+    SizePageableDataFactory<V>? pageableDataFactory,
     this.pageSize = defaultPageableResourcePageSize,
     this.duplicatesDetectionEnabled = true,
     ResourceLogger? logger,
   })  : _loadPage = loadPage,
-        _cacheDuration = cacheDuration,
+        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
         _logger = logger ?? ResourceConfig.instance.logger,
-        _pageableDataFactory = SizePageableDataFactory<V>(),
+        _pageableDataFactory =
+            pageableDataFactory ?? SizePageableDataFactory<V>(),
         _storage = ResourceConfig.instance.inMemoryStorageFactory
             .createStorage<K, SizePageableData<V>>(
           storageName: storageName,
@@ -99,8 +99,7 @@ class SizePageableResource<K, V> {
   SizePageableResource.persistent(
     String storageName, {
     required LoadPageableCallback<K, V> loadPage,
-    CacheDuration<K, SizePageableData<V>> cacheDuration =
-        const CacheDuration.neverStale(),
+    CacheDuration<K, SizePageableData<V>>? cacheDuration,
     StorageDecoder<V>? decode,
     StorageDecoder<SizePageableData<V>>? decodeSizePageableData,
     SizePageableDataFactory<V>? pageableDataFactory,
@@ -108,7 +107,7 @@ class SizePageableResource<K, V> {
     this.duplicatesDetectionEnabled = true,
     ResourceLogger? logger,
   })  : _loadPage = loadPage,
-        _cacheDuration = cacheDuration,
+        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
         _logger = logger ?? ResourceConfig.instance.logger,
         _pageableDataFactory =
             pageableDataFactory ?? SizePageableDataFactory<V>(),
@@ -149,7 +148,8 @@ class SizePageableResource<K, V> {
   /// Getter for he resource to access its methods.
   CachedResource<K, SizePageableData<V>> get resource => _cachedResource;
 
-  bool _loading = false;
+  /// Keys for which the next page is loading right now.
+  final _loadingKeys = <K>{};
 
   /// Creates cold (defer) stream of the resource. On subscribe it triggers
   /// resource to load from cache or external source ([_loadPage] callback)
@@ -222,8 +222,7 @@ class SizePageableResource<K, V> {
   /// and detected that new page has items that already loaded on a previous page
   /// (it means that data on the server was changed and we need to reload all items).
   Future<void> loadNextPage(K key) async {
-    if (_loading) return;
-    _loading = true;
+    if (!_loadingKeys.add(key)) return;
     _logger?.trace(LoggerLevel.debug, 'PageableRes: Load next page requested');
     try {
       final currentData = await _cachedResource.getCachedValue(key);
@@ -239,7 +238,7 @@ class SizePageableResource<K, V> {
       final nextPageResponse = await _loadPage(key, nextPage, pageSize);
       final loadedItems = nextPageResponse.items;
 
-      return _cachedResource.updateCachedValue(key, (data) {
+      await _cachedResource.updateCachedValue(key, (data) {
         if (data != currentData) {
           _logger?.trace(LoggerLevel.warning,
               'PageableRes: Cached data was changed during loading next page => ignore next page data');
@@ -262,7 +261,7 @@ class SizePageableResource<K, V> {
           error, trace);
       rethrow;
     } finally {
-      _loading = false;
+      _loadingKeys.remove(key);
     }
   }
 

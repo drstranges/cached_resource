@@ -4,7 +4,7 @@ import 'package:resource_storage/resource_storage.dart';
 import '../utils.dart';
 
 /// Base class to represent pageable data.
-interface class SizePageableData<V> {
+class SizePageableData<V> {
   /// Creates simple class to represent pageable data.
   const SizePageableData({
     required this.nextPage,
@@ -31,9 +31,9 @@ interface class SizePageableData<V> {
   /// Used by storages that stores a value in JSON format.
   Map<String, dynamic> toJson() {
     return {
-      'nextPage': this.nextPage,
-      'items': this.items,
-      'meta': this.meta,
+      'nextPage': nextPage,
+      'items': items,
+      'meta': meta,
     };
   }
 
@@ -71,8 +71,8 @@ interface class SizePageableData<V> {
   @override
   int get hashCode => Object.hash(
         nextPage,
-        meta,
-        Object.hashAll(items),
+        const DeepCollectionEquality().hash(items),
+        const DeepCollectionEquality().hash(meta),
       );
 }
 
@@ -81,7 +81,7 @@ interface class SizePageableData<V> {
 /// If you need to add more fields to [SizePageableData] then you need to provide a custom factory.
 /// The custom factory should extend this class and override [create] method.
 /// [V] - type of items in [SizePageableData].
-interface class SizePageableDataFactory<V> {
+class SizePageableDataFactory<V> {
   /// Creates a factory of [SizePageableData].
   const SizePageableDataFactory();
 

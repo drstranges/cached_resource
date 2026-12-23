@@ -129,7 +129,7 @@ class ProductSecretCodeRepository extends CachedResource<String, String> {
       : super.secure(
           'secret_code',
           fetch: api.getProductSecretCode,
-          cacheDuration: const CacheDuration.newerStale(),
+          cacheDuration: const CacheDuration.neverStale(),
         );
 }
 ```

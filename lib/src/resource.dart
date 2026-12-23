@@ -85,7 +85,8 @@ class Resource<T> {
   /// If at least one of the resources is in [ResourceState.error] state,
   /// returns new resource with [ResourceState.error] state preserving error,
   /// message and stackTrace.
-  Resource<R> combineWith<R, K>(Resource<K> other, R? Function(T?, K?) combiner) {
+  Resource<R> combineWith<R, K>(
+      Resource<K> other, R? Function(T?, K?) combiner) {
     final combinedData = combiner(data, other.data);
     if (isSuccess && other.isSuccess) {
       return Resource.success(combinedData);
@@ -99,7 +100,6 @@ class Resource<T> {
     // else other.isError
     return other.map((_) => combinedData);
   }
-
 
   /// Return combiner function to combine two resources
   /// using [combiner] function.
@@ -119,15 +119,17 @@ class Resource<T> {
           errorMessage == other.errorMessage &&
           error == other.error &&
           stackTrace == other.stackTrace &&
-          DeepCollectionEquality().equals(data, other.data);
+          const DeepCollectionEquality().equals(data, other.data);
 
   @override
-  int get hashCode =>
-      state.hashCode ^
-      data.hashCode ^
-      errorMessage.hashCode ^
-      error.hashCode ^
-      stackTrace.hashCode;
+  int get hashCode => Object.hash(
+        state,
+        errorMessage,
+        error,
+        stackTrace,
+        // the same equality as in [operator ==]
+        const DeepCollectionEquality().hash(data),
+      );
 
   @override
   String toString() {

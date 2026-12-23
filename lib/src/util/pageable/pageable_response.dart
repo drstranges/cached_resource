@@ -22,5 +22,8 @@ class PageableResponse<V> {
           DeepCollectionEquality().equals(meta, other.meta);
 
   @override
-  int get hashCode => items.hashCode ^ (meta?.hashCode ?? 0);
+  int get hashCode => Object.hash(
+        const DeepCollectionEquality().hash(items),
+        const DeepCollectionEquality().hash(meta),
+      );
 }

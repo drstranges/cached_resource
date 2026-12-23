@@ -48,11 +48,13 @@ class _FixedCacheDuration<K, V> implements CacheDuration<K, V> {
     int hours = 0,
     int minutes = 0,
     int seconds = 0,
-  }) : _durationMillis = Duration.microsecondsPerSecond * seconds +
-            Duration.microsecondsPerMinute * minutes +
-            Duration.microsecondsPerHour * hours +
-            Duration.microsecondsPerDay * days;
+  }) : _durationMillis = Duration.millisecondsPerSecond * seconds +
+            Duration.millisecondsPerMinute * minutes +
+            Duration.millisecondsPerHour * hours +
+            Duration.millisecondsPerDay * days;
 
+  /// Duration in milliseconds, the same unit as [CacheEntry.storeTime]
+  /// and [TimestampProvider.getTimestamp].
   final int _durationMillis;
 
   @override
