@@ -185,19 +185,35 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  hive:
+  hive_ce:
     dependency: transitive
     description:
-      name: hive
-      sha256: "8dcf6db979d7933da8217edcec84e9df1bdb4e4edc7fc77dbd5aa74356d6d941"
+      name: hive_ce
+      sha256: "819e229ef6136ddd34709072b8d69a67613e81bee0c0cd4c48ef30804cad805a"
       url: "https://pub.dev"
     source: hosted
-    version: "2.2.3"
+    version: "2.26.2"
   integration_test:
     dependency: "direct dev"
     description: flutter
     source: sdk
     version: "0.0.0"
+  isolate_channel:
+    dependency: transitive
+    description:
+      name: isolate_channel
+      sha256: c79d7ac344e6f7cd2e42b006b920be990136a59aa763f15c3c490350907710a4
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.6.3"
+  json_annotation:
+    dependency: transitive
+    description:
+      name: json_annotation
+      sha256: "2a743920d81b7910627f68ee2c9ac1fc0bfee32b9fc3403587d7c6791ca12f80"
+      url: "https://pub.dev"
+    source: hosted
+    version: "4.12.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -370,10 +386,10 @@ packages:
     dependency: "direct main"
     description:
       name: resource_storage_hive
-      sha256: b3c85309bb16b1d5f2af2f2b9fc427c4a9bcecfb24f6d322fbe3907d1819b7d5
+      sha256: "41d6bcce38213f4fee55b4d3c2ca6a950e505260dc948b27995bc796073c2b6f"
       url: "https://pub.dev"
     source: hosted
-    version: "1.1.0"
+    version: "2.0.0"
   resource_storage_secure:
     dependency: "direct main"
     description:

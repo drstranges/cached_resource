@@ -16,7 +16,7 @@ To use this plugin, add `cached_resource` as a dependency in your pubspec.yaml f
 dependencies:
   cached_resource: ^1.3.0
   # Optional storages, see below:
-  resource_storage_hive: ^1.1.0
+  resource_storage_hive: ^2.0.0
   resource_storage_secure: ^2.0.0
 ```
 
@@ -26,7 +26,7 @@ Requirements:
 |---------------------------|---------|--------|---------|
 | `cached_resource`         | 1.3.0   | >= 3.8 | -       |
 | `resource_storage`        | 1.1.0   | >= 3.8 | -       |
-| `resource_storage_hive`   | 1.1.0   | >= 3.8 | >= 3.32 |
+| `resource_storage_hive`   | 2.0.0   | >= 3.8 | >= 3.32 |
 | `resource_storage_secure` | 2.0.0   | >= 3.8 | >= 3.35 |
 
 ### Resource Storage
@@ -36,7 +36,10 @@ From the box there is only In-Memory storage shipped with the package.
 Other storages should be added as new dependencies:
 
 1. [resource_storage_hive](https://pub.dev/packages/resource_storage_hive) - simple persistent
-   storage based on [hive](https://pub.dev/packages/hive) with simple JSON decoder.
+   storage based on [hive_ce](https://pub.dev/packages/hive_ce) with simple JSON decoder.
+   Since version 2.0.0 it uses `hive_ce` instead of discontinued `hive`: stored data is kept,
+   but if you use `HiveProvider` directly, see the
+   [upgrade warning](https://pub.dev/packages/resource_storage_hive#warning-upgrade-from-versions-before-200).
 2. [resource_storage_secure](https://pub.dev/packages/resource_storage_secure) - secure persistent
    storage based [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage) with
    simple JSON decoder. Since version 2.0.0 it uses `flutter_secure_storage` v11: on Android
