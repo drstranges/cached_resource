@@ -16,21 +16,31 @@ void main() {
     });
 
     test('persistent resource throws StateError', () {
-      expect(() => CachedResource<String, int>.persistent('test'),
-          throwsStateError);
       expect(
-          () => OffsetPageableResource<String, int>.persistent('test',
-              loadPage: (_, __, ___) async => PageableResponse([])),
-          throwsStateError);
+        () => CachedResource<String, int>.persistent('test'),
+        throwsStateError,
+      );
       expect(
-          () => SizePageableResource<String, int>.persistent('test',
-              loadPage: (_, __, ___) async => PageableResponse([])),
-          throwsStateError);
+        () => OffsetPageableResource<String, int>.persistent(
+          'test',
+          loadPage: (_, _, _) async => PageableResponse([]),
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => SizePageableResource<String, int>.persistent(
+          'test',
+          loadPage: (_, _, _) async => PageableResponse([]),
+        ),
+        throwsStateError,
+      );
     });
 
     test('secure resource throws StateError', () {
       expect(
-          () => CachedResource<String, int>.secure('test'), throwsStateError);
+        () => CachedResource<String, int>.secure('test'),
+        throwsStateError,
+      );
     });
   });
 
@@ -58,17 +68,21 @@ void main() {
       expect(memory.requested, isEmpty);
     });
 
-    test('persistent resource keeps primitive value between restarts',
-        () async {
-      var calls = 0;
-      CachedResource<String, int> create() =>
-          CachedResource<String, int>.persistent('counter',
-              fetch: (_) async => ++calls);
+    test(
+      'persistent resource keeps primitive value between restarts',
+      () async {
+        var calls = 0;
+        CachedResource<String, int> create() =>
+            CachedResource<String, int>.persistent(
+              'counter',
+              fetch: (_) async => ++calls,
+            );
 
-      expect(describe(await create().get(key)), 'success(1)');
-      expect(describe(await create().get(key)), 'success(1)');
-      expect(calls, 1);
-    });
+        expect(describe(await create().get(key)), 'success(1)');
+        expect(describe(await create().get(key)), 'success(1)');
+        expect(calls, 1);
+      },
+    );
 
     test('persistent resource decodes model', () async {
       var calls = 0;
@@ -92,15 +106,19 @@ void main() {
           );
 
       await create().putValue(key, const [User(1, 'John'), User(2, 'Jane')]);
-      expect(await create().getCachedValue(key),
-          const [User(1, 'John'), User(2, 'Jane')]);
+      expect(await create().getCachedValue(key), const [
+        User(1, 'John'),
+        User(2, 'Jane'),
+      ]);
     });
 
     test('invalidated persistent value is stale after restart', () async {
       var calls = 0;
       CachedResource<String, int> create() =>
-          CachedResource<String, int>.persistent('counter',
-              fetch: (_) async => ++calls);
+          CachedResource<String, int>.persistent(
+            'counter',
+            fetch: (_) async => ++calls,
+          );
 
       await create().get(key);
       await create().invalidate(key);
@@ -117,22 +135,32 @@ void main() {
       expect(describe(await create().get(key)), 'success(false)');
     });
 
-    test('secure resource does not keep last value in memory by default',
-        () async {
-      final resource = CachedResource<String, String>.secure('token',
-          fetch: (_) async => 'secret');
-      await resource.get(key);
+    test(
+      'secure resource does not keep last value in memory by default',
+      () async {
+        final resource = CachedResource<String, String>.secure(
+          'token',
+          fetch: (_) async => 'secret',
+        );
+        await resource.get(key);
 
-      final recorder = Recorder(resource.asStream(key));
-      await pump();
-      expect(recorder.log,
-          ['loading(null)', 'loading(secret)', 'success(secret)']);
-      await recorder.cancel();
-    });
+        final recorder = Recorder(resource.asStream(key));
+        await pump();
+        expect(recorder.log, [
+          'loading(null)',
+          'loading(secret)',
+          'success(secret)',
+        ]);
+        await recorder.cancel();
+      },
+    );
 
     test('secure resource keeps last value in memory if enabled', () async {
-      final resource = CachedResource<String, String>.secure('token',
-          fetch: (_) async => 'secret', internalCacheEnabled: true);
+      final resource = CachedResource<String, String>.secure(
+        'token',
+        fetch: (_) async => 'secret',
+        internalCacheEnabled: true,
+      );
       await resource.get(key);
 
       final recorder = Recorder(resource.asStream(key));
@@ -174,9 +202,8 @@ class _MemoryProvider implements ResourceStorageProvider {
     StorageExecutor? executor,
     TimestampProvider? timestampProvider,
     ResourceLogger? logger,
-  }) =>
-      _delegate.createStorage<K, V>(
-        storageName: storageName,
-        decode: decode ?? (value) => value as V,
-      );
+  }) => _delegate.createStorage<K, V>(
+    storageName: storageName,
+    decode: decode ?? (value) => value as V,
+  );
 }

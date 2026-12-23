@@ -20,8 +20,12 @@ void main() {
     });
 
     test('sums days, hours, minutes and seconds', () {
-      const duration =
-          CacheDuration<String, int>(days: 1, hours: 2, minutes: 3, seconds: 4);
+      const duration = CacheDuration<String, int>(
+        days: 1,
+        hours: 2,
+        minutes: 3,
+        seconds: 4,
+      );
       const exact = Duration(days: 1, hours: 2, minutes: 3, seconds: 4);
       expect(isStale(duration, exact - const Duration(seconds: 1)), isFalse);
       expect(isStale(duration, exact + const Duration(seconds: 1)), isTrue);
@@ -31,7 +35,10 @@ void main() {
       const duration = CacheDuration<String, int>(days: 1);
       expect(
         duration.isCacheStale(
-            'key', CacheEntry<int>(1, storeTime: 0), const TimestampProvider()),
+          'key',
+          CacheEntry<int>(1, storeTime: 0),
+          const TimestampProvider(),
+        ),
         isTrue,
       );
     });
@@ -43,9 +50,11 @@ void main() {
   });
 
   test('CacheDuration.of resolves duration by key', () {
-    final duration = CacheDuration<String, int>.of((key, _) => key == 'key'
-        ? const CacheDuration(minutes: 1)
-        : const CacheDuration.neverStale());
+    final duration = CacheDuration<String, int>.of(
+      (key, _) => key == 'key'
+          ? const CacheDuration(minutes: 1)
+          : const CacheDuration.neverStale(),
+    );
     expect(isStale(duration, const Duration(minutes: 2)), isTrue);
   });
 }

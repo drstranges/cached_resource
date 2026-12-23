@@ -30,11 +30,7 @@ class SizePageableData<V> {
   /// Converts [SizePageableData] to JSON.
   /// Used by storages that stores a value in JSON format.
   Map<String, dynamic> toJson() {
-    return {
-      'nextPage': nextPage,
-      'items': items,
-      'meta': meta,
-    };
+    return {'nextPage': nextPage, 'items': items, 'meta': meta};
   }
 
   /// Converts [SizePageableData] from JSON.
@@ -53,10 +49,13 @@ class SizePageableData<V> {
   }
 
   static StorageDecoder<SizePageableData<V>> defaultJsonStorageDecoder<V>(
-      StorageDecoder<V>? decode,
-      [ResourceLogger? logger]) {
+    StorageDecoder<V>? decode, [
+    ResourceLogger? logger,
+  ]) {
     return (storedData) => SizePageableData.fromJson(
-        storedData, decode ?? defaultStorageDecoder<V>(logger));
+      storedData,
+      decode ?? defaultStorageDecoder<V>(logger),
+    );
   }
 
   @override
@@ -70,10 +69,10 @@ class SizePageableData<V> {
 
   @override
   int get hashCode => Object.hash(
-        nextPage,
-        const DeepCollectionEquality().hash(items),
-        const DeepCollectionEquality().hash(meta),
-      );
+    nextPage,
+    const DeepCollectionEquality().hash(items),
+    const DeepCollectionEquality().hash(meta),
+  );
 }
 
 /// Factory to create [SizePageableData].
@@ -90,6 +89,5 @@ class SizePageableDataFactory<V> {
     required int? nextPage,
     required List<V> items,
     Map<String, dynamic>? meta,
-  }) =>
-      SizePageableData<V>(nextPage: nextPage, items: items, meta: meta);
+  }) => SizePageableData<V>(nextPage: nextPage, items: items, meta: meta);
 }

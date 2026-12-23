@@ -7,12 +7,16 @@
 import 'package:resource_storage/resource_storage.dart';
 
 /// Delegate for [CacheDuration] to check if cache is stale
-typedef CheckIsCacheStale<K, V> = bool Function(
-    K key, CacheEntry<V> cache, TimestampProvider timestampProvider);
+typedef CheckIsCacheStale<K, V> =
+    bool Function(
+      K key,
+      CacheEntry<V> cache,
+      TimestampProvider timestampProvider,
+    );
 
 /// Dynamic [CacheDuration] resolver
-typedef DurationResolver<K, V> = CacheDuration<K, V> Function(
-    K key, CacheEntry<V> cache);
+typedef DurationResolver<K, V> =
+    CacheDuration<K, V> Function(K key, CacheEntry<V> cache);
 
 /// Helper class to check if cache is stale
 abstract interface class CacheDuration<K, V> {
@@ -28,12 +32,8 @@ abstract interface class CacheDuration<K, V> {
   const factory CacheDuration.neverStale() = _NeverStaleCacheDuration;
 
   /// Create Duration resolver based on fixed time duration
-  const factory CacheDuration({
-    int days,
-    int hours,
-    int minutes,
-    int seconds,
-  }) = _FixedCacheDuration;
+  const factory CacheDuration({int days, int hours, int minutes, int seconds}) =
+      _FixedCacheDuration;
 
   bool isCacheStale(
     K key,
@@ -48,10 +48,11 @@ class _FixedCacheDuration<K, V> implements CacheDuration<K, V> {
     int hours = 0,
     int minutes = 0,
     int seconds = 0,
-  }) : _durationMillis = Duration.millisecondsPerSecond * seconds +
-            Duration.millisecondsPerMinute * minutes +
-            Duration.millisecondsPerHour * hours +
-            Duration.millisecondsPerDay * days;
+  }) : _durationMillis =
+           Duration.millisecondsPerSecond * seconds +
+           Duration.millisecondsPerMinute * minutes +
+           Duration.millisecondsPerHour * hours +
+           Duration.millisecondsPerDay * days;
 
   /// Duration in milliseconds, the same unit as [CacheEntry.storeTime]
   /// and [TimestampProvider.getTimestamp].
@@ -59,7 +60,10 @@ class _FixedCacheDuration<K, V> implements CacheDuration<K, V> {
 
   @override
   bool isCacheStale(
-      K key, CacheEntry<V> cache, TimestampProvider timestampProvider) {
+    K key,
+    CacheEntry<V> cache,
+    TimestampProvider timestampProvider,
+  ) {
     final storeTime = cache.storeTime;
     if (storeTime <= 0) {
       // seems like cached time was reset, so cache is stale
@@ -77,8 +81,10 @@ class _DelegatedCacheDuration<K, V> implements CacheDuration<K, V> {
 
   @override
   bool isCacheStale(
-          K key, CacheEntry<V> cache, TimestampProvider timestampProvider) =>
-      _delegate(key, cache, timestampProvider);
+    K key,
+    CacheEntry<V> cache,
+    TimestampProvider timestampProvider,
+  ) => _delegate(key, cache, timestampProvider);
 }
 
 class _NeverStaleCacheDuration<K, V> implements CacheDuration<K, V> {
@@ -86,8 +92,10 @@ class _NeverStaleCacheDuration<K, V> implements CacheDuration<K, V> {
 
   @override
   bool isCacheStale(
-          K key, CacheEntry<V> cache, TimestampProvider timestampProvider) =>
-      false;
+    K key,
+    CacheEntry<V> cache,
+    TimestampProvider timestampProvider,
+  ) => false;
 }
 
 class _KeyBasedCacheDuration<K, V> implements CacheDuration<K, V> {
@@ -97,7 +105,10 @@ class _KeyBasedCacheDuration<K, V> implements CacheDuration<K, V> {
 
   @override
   bool isCacheStale(
-      K key, CacheEntry<V> cache, TimestampProvider timestampProvider) {
+    K key,
+    CacheEntry<V> cache,
+    TimestampProvider timestampProvider,
+  ) {
     return _delegate(key, cache).isCacheStale(key, cache, timestampProvider);
   }
 }

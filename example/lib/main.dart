@@ -48,7 +48,7 @@ class MyApp extends StatelessWidget {
 
 class ProductListCubit extends Cubit<ProductListState> {
   ProductListCubit(this._repository)
-      : super(const ProductListState(isLoading: true));
+    : super(const ProductListState(isLoading: true));
 
   final ProductRepository _repository;
   StreamSubscription? _sub;
@@ -57,10 +57,12 @@ class ProductListCubit extends Cubit<ProductListState> {
     _sub = _repository.watchProducts().listen((resource) {
       if (resource.hasData) {
         // there is data (newly fetched or from cache) regardless if we have error or not
-        emit(ProductListState(
-          products: resource.data!,
-          hasError: resource.isError,
-        ));
+        emit(
+          ProductListState(
+            products: resource.data!,
+            hasError: resource.isError,
+          ),
+        );
       } else if (resource.isError) {
         emit(ProductListState(hasError: resource.isError));
       } else {
@@ -113,24 +115,29 @@ class _BodyContent extends StatelessWidget {
     return BlocProvider<ProductListCubit>(
       create: (_) => ProductListCubit(Di.productRepository)..init(),
       child: BlocConsumer<ProductListCubit, ProductListState>(
-          listener: (context, state) {
-        if (state.hasError && state.products.isNotEmpty) {
-          // There is cached data but we received an error => show SnackBar.
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('Demo error during network request!')));
-        }
-      }, builder: (context, state) {
-        return switch (state) {
-          ProductListState(products: final products) when products.isNotEmpty =>
-            ProductList(products),
-          ProductListState(hasError: true) => ErrorStateWidget(
-              onRetry: () => context.read<ProductListCubit>().refresh()),
-          ProductListState(isLoading: true) => const ProgressStateWidget(),
-          _ => const SizedBox.expand(
-              child: Center(child: Text('Empty')),
+        listener: (context, state) {
+          if (state.hasError && state.products.isNotEmpty) {
+            // There is cached data but we received an error => show SnackBar.
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Demo error during network request!'),
+              ),
+            );
+          }
+        },
+        builder: (context, state) {
+          return switch (state) {
+            ProductListState(products: final products)
+                when products.isNotEmpty =>
+              ProductList(products),
+            ProductListState(hasError: true) => ErrorStateWidget(
+              onRetry: () => context.read<ProductListCubit>().refresh(),
             ),
-        };
-      }),
+            ProductListState(isLoading: true) => const ProgressStateWidget(),
+            _ => const SizedBox.expand(child: Center(child: Text('Empty'))),
+          };
+        },
+      ),
     );
   }
 }

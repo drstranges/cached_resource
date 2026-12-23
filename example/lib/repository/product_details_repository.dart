@@ -9,9 +9,9 @@ import 'package:example/api/product_api.dart';
 // See [ProductRepository] for another approach.
 class ProductDetailsRepository extends CachedResource<String, ProductDetails> {
   ProductDetailsRepository(ProductApi api)
-      : super.inMemory(
-          'product_details',
-          fetch: api.getProductDetails,
-          cacheDuration: const CacheDuration(minutes: 15),
-        );
+    : super.inMemory(
+        'product_details',
+        fetch: api.getProductDetails,
+        cacheDuration: const CacheDuration(minutes: 15),
+      );
 }

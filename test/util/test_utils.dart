@@ -34,10 +34,10 @@ class Recorder<T> {
 /// Use the same [box] for a few storages to emulate restart of an app.
 class JsonMemoryStorage<K, V> implements ResourceStorage<K, V> {
   JsonMemoryStorage(this.box, {required StorageDecoder<V> decode})
-      : _adapter = JsonStorageAdapter<V>(
-          decode: decode,
-          executor: syncStorageExecutor,
-        );
+    : _adapter = JsonStorageAdapter<V>(
+        decode: decode,
+        executor: syncStorageExecutor,
+      );
 
   final Map<String, (String json, int storeTime)> box;
   final JsonStorageAdapter<V> _adapter;

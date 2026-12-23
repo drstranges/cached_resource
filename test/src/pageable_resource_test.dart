@@ -116,8 +116,10 @@ void main() {
       );
       await resource.loadNextPage('a').timeout(_timeout);
       shift = 10;
-      await expectLater(resource.loadNextPage('a'),
-          throwsA(isA<InconsistentPageDataException>()));
+      await expectLater(
+        resource.loadNextPage('a'),
+        throwsA(isA<InconsistentPageDataException>()),
+      );
       // And it is possible to load again after error
       shift = 0;
       await resource.loadNextPage('a').timeout(_timeout);

@@ -23,7 +23,7 @@ class PageableResponse<V> {
 
   @override
   int get hashCode => Object.hash(
-        const DeepCollectionEquality().hash(items),
-        const DeepCollectionEquality().hash(meta),
-      );
+    const DeepCollectionEquality().hash(items),
+    const DeepCollectionEquality().hash(meta),
+  );
 }

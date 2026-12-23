@@ -23,15 +23,17 @@ void main() {
     expect(cacheEntry?.storeTime, timestamp);
   });
 
-  test('getOrNull method should return value if it was put to storage',
-      () async {
-    final storage = MemoryResourceStorage<String, int>(storageName: 'test');
-    storage.put('key1', 1);
-    storage.put('key2', 2);
-    expect((await storage.getOrNull('key1'))?.value, 1);
-    expect((await storage.getOrNull('key2'))?.value, 2);
-    expect((await storage.getOrNull('key3')), null);
-  });
+  test(
+    'getOrNull method should return value if it was put to storage',
+    () async {
+      final storage = MemoryResourceStorage<String, int>(storageName: 'test');
+      storage.put('key1', 1);
+      storage.put('key2', 2);
+      expect((await storage.getOrNull('key1'))?.value, 1);
+      expect((await storage.getOrNull('key2'))?.value, 2);
+      expect((await storage.getOrNull('key3')), null);
+    },
+  );
 
   test('new value with existing key should override old one', () async {
     final storage = MemoryResourceStorage<String, int>(storageName: 'test');

@@ -6,11 +6,7 @@ import '../utils.dart';
 /// Base class to represent pageable data.
 class PageableData<V> {
   /// Creates simple class to represent pageable data.
-  const PageableData({
-    required this.loadedAll,
-    required this.items,
-    this.meta,
-  });
+  const PageableData({required this.loadedAll, required this.items, this.meta});
 
   /// Use this field to check if you need to call
   /// [SizePageableResource.loadNextPage]. If [loadedAll] = true then
@@ -26,11 +22,7 @@ class PageableData<V> {
   /// Converts [PageableData] to JSON.
   /// Used by storages that stores a value in JSON format.
   Map<String, dynamic> toJson() {
-    return {
-      'loadedAll': loadedAll,
-      'items': items,
-      'meta': meta,
-    };
+    return {'loadedAll': loadedAll, 'items': items, 'meta': meta};
   }
 
   /// Converts [PageableData] from JSON.
@@ -49,10 +41,13 @@ class PageableData<V> {
   }
 
   static StorageDecoder<PageableData<V>> defaultJsonStorageDecoder<V>(
-      StorageDecoder<V>? decode,
-      [ResourceLogger? logger]) {
+    StorageDecoder<V>? decode, [
+    ResourceLogger? logger,
+  ]) {
     return (storedData) => PageableData.fromJson(
-        storedData, decode ?? defaultStorageDecoder<V>(logger));
+      storedData,
+      decode ?? defaultStorageDecoder<V>(logger),
+    );
   }
 
   @override
@@ -66,10 +61,10 @@ class PageableData<V> {
 
   @override
   int get hashCode => Object.hash(
-        loadedAll,
-        const DeepCollectionEquality().hash(items),
-        const DeepCollectionEquality().hash(meta),
-      );
+    loadedAll,
+    const DeepCollectionEquality().hash(items),
+    const DeepCollectionEquality().hash(meta),
+  );
 }
 
 /// Factory to create [PageableData].
@@ -86,6 +81,5 @@ class PageableDataFactory<V> {
     required bool loadedAll,
     required List<V> items,
     Map<String, dynamic>? meta,
-  }) =>
-      PageableData<V>(loadedAll: loadedAll, items: items, meta: meta);
+  }) => PageableData<V>(loadedAll: loadedAll, items: items, meta: meta);
 }

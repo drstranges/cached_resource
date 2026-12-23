@@ -32,16 +32,19 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   @override
   void initState() {
     // Listen for product details update.
-    _sub = _repository
-        .asStream(widget.productId, forceReload: true)
-        .listen((resource) {
+    _sub = _repository.asStream(widget.productId, forceReload: true).listen((
+      resource,
+    ) {
       if (resource.hasData) {
         setState(() {
           _state = _State(product: resource.data!);
           if (resource.isError) {
             // if there is cached data but we received an error - show snackbar
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                content: Text('Demo error during network request!')));
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Demo error during network request!'),
+              ),
+            );
           }
         });
       } else if (resource.isError) {
@@ -83,16 +86,18 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           _State(
             isLoading: false,
             hasError: false,
-            product: final ProductDetails product
+            product: final ProductDetails product,
           ) =>
             ProductDetailsWidget(
               product,
               onDeletePressed: () => _deleteProduct(product.baseInfo.id),
             ),
-          _State(hasError: true) => ErrorStateWidget(onRetry: () {
+          _State(hasError: true) => ErrorStateWidget(
+            onRetry: () {
               // Trigger resource to be reloaded
               _repository.invalidate(widget.productId);
-            }),
+            },
+          ),
           _ => const ProgressStateWidget(),
         },
       ),
@@ -105,11 +110,7 @@ class _State {
   final bool isLoading;
   final ProductDetails? product;
 
-  _State({
-    this.hasError = false,
-    this.isLoading = false,
-    this.product,
-  });
+  _State({this.hasError = false, this.isLoading = false, this.product});
 }
 
 class ProductDetailsWidget extends StatelessWidget {
@@ -132,38 +133,42 @@ class ProductDetailsWidget extends StatelessWidget {
           child: Icon(downloadIcon(_product.baseInfo.iconUrl), size: 40),
         ),
         const SizedBox(height: 16),
-        Text(_product.baseInfo.price,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineMedium),
+        Text(
+          _product.baseInfo.price,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
         const SizedBox(height: 16),
-        Text(_product.baseInfo.title,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineMedium),
+        Text(
+          _product.baseInfo.title,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
         const SizedBox(height: 16),
         SecretCodeWidget(productId: _product.baseInfo.id),
         const SizedBox(height: 16),
         Text(_product.extraDescription, textAlign: TextAlign.center),
         const SizedBox(height: 24),
         ElevatedButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      ProductStoreListPage(productId: _product.baseInfo.id),
-                ),
-              );
-            },
-            child: const Text('Where to buy')),
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    ProductStoreListPage(productId: _product.baseInfo.id),
+              ),
+            );
+          },
+          child: const Text('Where to buy'),
+        ),
         const Spacer(),
         ElevatedButton(
           onPressed: onDeletePressed,
           child: Text(
             'Delete product',
-            style: Theme.of(context)
-                .textTheme
-                .labelMedium
-                ?.apply(color: Colors.redAccent),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.apply(color: Colors.redAccent),
           ),
         ),
       ],

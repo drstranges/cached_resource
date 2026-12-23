@@ -36,22 +36,28 @@ void main() {
       expect(calls, 1);
     });
 
-    test('CachedResource.inMemory loads from cache on second request',
-        () async {
-      var calls = 0;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => ++calls);
-      expect((await resource.get(key).timeout(_timeout)).data, 1);
-      expect((await resource.get(key).timeout(_timeout)).data, 1);
-      expect(calls, 1);
-    });
+    test(
+      'CachedResource.inMemory loads from cache on second request',
+      () async {
+        var calls = 0;
+        final resource = CachedResource<String, int>.inMemory(
+          'test',
+          fetch: (_) async => ++calls,
+        );
+        expect((await resource.get(key).timeout(_timeout)).data, 1);
+        expect((await resource.get(key).timeout(_timeout)).data, 1);
+        expect(calls, 1);
+      },
+    );
   });
 
   group('loading errors', () {
     test('storage error is emitted and resource recovers', () async {
       final storage = _FailingStorage<String, int>();
-      final resource =
-          CachedResource<String, int>(storage: storage, fetch: (_) async => 7);
+      final resource = CachedResource<String, int>(
+        storage: storage,
+        fetch: (_) async => 7,
+      );
 
       final failed = await resource.get(key).timeout(_timeout);
       expect(failed.isError, isTrue);
@@ -74,31 +80,39 @@ void main() {
       expect((await resource.get(key).timeout(_timeout)).data, 3);
     });
 
-    test('synchronous error of fetch is emitted and resource recovers',
-        () async {
-      var fail = true;
-      final resource = CachedResource<String, int>.inMemory('test', fetch: (_) {
-        if (fail) throw StateError('sync error');
-        return Future.value(1);
-      });
+    test(
+      'synchronous error of fetch is emitted and resource recovers',
+      () async {
+        var fail = true;
+        final resource = CachedResource<String, int>.inMemory(
+          'test',
+          fetch: (_) {
+            if (fail) throw StateError('sync error');
+            return Future.value(1);
+          },
+        );
 
-      final failed = await resource.get(key).timeout(_timeout);
-      expect(failed.isError, isTrue);
-      expect(failed.error, isStateError);
+        final failed = await resource.get(key).timeout(_timeout);
+        expect(failed.isError, isTrue);
+        expect(failed.error, isStateError);
 
-      fail = false;
-      expect((await resource.get(key).timeout(_timeout)).data, 1);
-    });
+        fail = false;
+        expect((await resource.get(key).timeout(_timeout)).data, 1);
+      },
+    );
 
     test('asynchronous error of fetch is emitted with cached data', () async {
       var fail = false;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => fail ? throw StateError('async error') : 1);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => fail ? throw StateError('async error') : 1,
+      );
       expect((await resource.get(key).timeout(_timeout)).data, 1);
 
       fail = true;
-      final failed =
-          await resource.get(key, forceReload: true).timeout(_timeout);
+      final failed = await resource
+          .get(key, forceReload: true)
+          .timeout(_timeout);
       expect(failed.isError, isTrue);
       expect(failed.data, 1);
     });
@@ -107,8 +121,10 @@ void main() {
   group('remove and clear while fetch is in flight', () {
     test('remove closes subscriptions and ignores fetch result', () async {
       final fetch = Completer<int>();
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) => fetch.future);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) => fetch.future,
+      );
       final done = Completer<void>();
       resource.asStream(key).listen((_) {}, onDone: done.complete);
       await _pump();
@@ -125,7 +141,9 @@ void main() {
       final storage = MemoryResourceStorage<String, int>(storageName: 'test');
       final fetch = Completer<int>();
       final resource = CachedResource<String, int>(
-          storage: storage, fetch: (_) => fetch.future);
+        storage: storage,
+        fetch: (_) => fetch.future,
+      );
       final subscription = resource.asStream(key).listen((_) {});
       await _pump();
 
@@ -141,7 +159,9 @@ void main() {
       final storage = MemoryResourceStorage<String, int>(storageName: 'test');
       final fetch = Completer<int>();
       final resource = CachedResource<String, int>(
-          storage: storage, fetch: (_) => fetch.future);
+        storage: storage,
+        fetch: (_) => fetch.future,
+      );
       final done = Completer<void>();
       resource.asStream(key).listen((_) {}, onDone: done.complete);
       await _pump();
@@ -154,46 +174,51 @@ void main() {
       expect(await storage.getOrNull(key), isNull);
     });
 
-    test('clearAll drops result of in-flight fetch and fetches again',
-        () async {
-      final storage =
-          MemoryResourceStorage<String, String>(storageName: 'test');
-      final fetches = <Completer<String>>[];
-      final resource = CachedResource<String, String>(
-        storage: storage,
-        fetch: (_) {
-          fetches.add(Completer());
-          return fetches.last.future;
-        },
-      );
-      final emitted = <Resource<String>>[];
-      final subscription = resource.asStream(key).listen(emitted.add);
-      await _pump();
-      expect(fetches, hasLength(1));
+    test(
+      'clearAll drops result of in-flight fetch and fetches again',
+      () async {
+        final storage = MemoryResourceStorage<String, String>(
+          storageName: 'test',
+        );
+        final fetches = <Completer<String>>[];
+        final resource = CachedResource<String, String>(
+          storage: storage,
+          fetch: (_) {
+            fetches.add(Completer());
+            return fetches.last.future;
+          },
+        );
+        final emitted = <Resource<String>>[];
+        final subscription = resource.asStream(key).listen(emitted.add);
+        await _pump();
+        expect(fetches, hasLength(1));
 
-      await resource.clearAll().timeout(_timeout);
-      fetches[0].complete('value before clear');
-      await _pump();
+        await resource.clearAll().timeout(_timeout);
+        fetches[0].complete('value before clear');
+        await _pump();
 
-      // Outdated value was neither stored nor emitted.
-      expect(await storage.getOrNull(key), isNull);
-      expect(emitted.where((r) => r.isNotLoading), isEmpty);
-      expect(fetches, hasLength(2));
+        // Outdated value was neither stored nor emitted.
+        expect(await storage.getOrNull(key), isNull);
+        expect(emitted.where((r) => r.isNotLoading), isEmpty);
+        expect(fetches, hasLength(2));
 
-      fetches[1].complete('value after clear');
-      await _pump();
-      expect((await storage.getOrNull(key))?.value, 'value after clear');
-      expect(emitted.last.isSuccess, isTrue);
-      expect(emitted.last.data, 'value after clear');
-      await subscription.cancel();
-    });
+        fetches[1].complete('value after clear');
+        await _pump();
+        expect((await storage.getOrNull(key))?.value, 'value after clear');
+        expect(emitted.last.isSuccess, isTrue);
+        expect(emitted.last.data, 'value after clear');
+        await subscription.cancel();
+      },
+    );
   });
 
   group('invalidate', () {
     test('makes never stale cache stale if there are no listeners', () async {
       var calls = 0;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => ++calls);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => ++calls,
+      );
       expect((await resource.get(key).timeout(_timeout)).data, 1);
 
       await resource.invalidate(key).timeout(_timeout);
@@ -206,8 +231,10 @@ void main() {
 
     test('reloads listened resource and completes after reload', () async {
       var calls = 0;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => ++calls);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => ++calls,
+      );
       final emitted = <Resource<int>>[];
       final subscription = resource.asStream(key).listen(emitted.add);
       await _pump();
@@ -224,22 +251,29 @@ void main() {
 
     test('completes after reload if fetch was already in flight', () async {
       final fetches = <Completer<int>>[];
-      final resource = CachedResource<String, int>.inMemory('test', fetch: (_) {
-        fetches.add(Completer());
-        return fetches.last.future;
-      });
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) {
+          fetches.add(Completer());
+          return fetches.last.future;
+        },
+      );
       final subscription = resource.asStream(key).listen((_) {});
       await _pump();
 
       var invalidated = false;
-      final invalidate =
-          resource.invalidate(key).then((_) => invalidated = true);
+      final invalidate = resource
+          .invalidate(key)
+          .then((_) => invalidated = true);
       await _pump();
 
       fetches[0].complete(1);
       await _pump();
-      expect(invalidated, isFalse,
-          reason: 'fetch started before invalidate is not a reload');
+      expect(
+        invalidated,
+        isFalse,
+        reason: 'fetch started before invalidate is not a reload',
+      );
       expect(fetches, hasLength(2));
 
       fetches[1].complete(2);
@@ -250,8 +284,10 @@ void main() {
 
     test('propagates storage error', () async {
       final storage = _FailingStorage<String, int>();
-      final resource =
-          CachedResource<String, int>(storage: storage, fetch: (_) async => 1);
+      final resource = CachedResource<String, int>(
+        storage: storage,
+        fetch: (_) async => 1,
+      );
       await expectLater(resource.invalidate(key), throwsFormatException);
     });
   });
@@ -259,10 +295,13 @@ void main() {
   group('forceReload', () {
     test('get skips result of fetch that was already in flight', () async {
       final fetches = <Completer<int>>[];
-      final resource = CachedResource<String, int>.inMemory('test', fetch: (_) {
-        fetches.add(Completer());
-        return fetches.last.future;
-      });
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) {
+          fetches.add(Completer());
+          return fetches.last.future;
+        },
+      );
       final emitted = <Resource<int>>[];
       final subscription = resource.asStream(key).listen(emitted.add);
       await _pump();
@@ -284,12 +323,15 @@ void main() {
 
     test('get reloads not stale cache', () async {
       var calls = 0;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => ++calls);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => ++calls,
+      );
       expect((await resource.get(key).timeout(_timeout)).data, 1);
       expect(
-          (await resource.get(key, forceReload: true).timeout(_timeout)).data,
-          2);
+        (await resource.get(key, forceReload: true).timeout(_timeout)).data,
+        2,
+      );
     });
   });
 
@@ -305,8 +347,11 @@ void main() {
       await resource.putValue(key, 1);
       await resource.updateCachedValue(key, (value) => value! + 1);
       await _pump();
-      expect(
-          emitted.where((r) => r.isSuccess).map((r) => r.data), [null, 1, 2]);
+      expect(emitted.where((r) => r.isSuccess).map((r) => r.data), [
+        null,
+        1,
+        2,
+      ]);
       await subscription.cancel();
     });
   });

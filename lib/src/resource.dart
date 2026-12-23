@@ -33,14 +33,13 @@ class Resource<T> {
     Object? error,
     StackTrace? stackTrace,
     T? data,
-  }) =>
-      Resource._(
-        ResourceState.error,
-        data: data,
-        errorMessage: errorMessage,
-        error: error,
-        stackTrace: stackTrace,
-      );
+  }) => Resource._(
+    ResourceState.error,
+    data: data,
+    errorMessage: errorMessage,
+    error: error,
+    stackTrace: stackTrace,
+  );
 
   final ResourceState state;
   final T? data;
@@ -65,12 +64,12 @@ class Resource<T> {
   /// Returns the encapsulated result of the given transform function
   /// applied to the encapsulated data and preserving all other fields
   Resource<R> map<R>(R? Function(T?) transform) => Resource._(
-        state,
-        data: transform(data),
-        errorMessage: errorMessage,
-        error: error,
-        stackTrace: stackTrace,
-      );
+    state,
+    data: transform(data),
+    errorMessage: errorMessage,
+    error: error,
+    stackTrace: stackTrace,
+  );
 
   /// Combines this resource with [other] resource using [combiner] function.
   ///
@@ -86,7 +85,9 @@ class Resource<T> {
   /// returns new resource with [ResourceState.error] state preserving error,
   /// message and stackTrace.
   Resource<R> combineWith<R, K>(
-      Resource<K> other, R? Function(T?, K?) combiner) {
+    Resource<K> other,
+    R? Function(T?, K?) combiner,
+  ) {
     final combinedData = combiner(data, other.data);
     if (isSuccess && other.isSuccess) {
       return Resource.success(combinedData);
@@ -106,7 +107,7 @@ class Resource<T> {
   ///
   /// See [combineWith] for more details.
   static Resource<R> Function(Resource<T> resA, Resource<K> resB)
-      combiner<R, T, K>(R? Function(T?, K?) combiner) {
+  combiner<R, T, K>(R? Function(T?, K?) combiner) {
     return (resA, resB) => resA.combineWith(resB, combiner);
   }
 
@@ -123,13 +124,13 @@ class Resource<T> {
 
   @override
   int get hashCode => Object.hash(
-        state,
-        errorMessage,
-        error,
-        stackTrace,
-        // the same equality as in [operator ==]
-        const DeepCollectionEquality().hash(data),
-      );
+    state,
+    errorMessage,
+    error,
+    stackTrace,
+    // the same equality as in [operator ==]
+    const DeepCollectionEquality().hash(data),
+  );
 
   @override
   String toString() {
@@ -137,8 +138,4 @@ class Resource<T> {
   }
 }
 
-enum ResourceState {
-  loading,
-  success,
-  error,
-}
+enum ResourceState { loading, success, error }

@@ -68,18 +68,22 @@ void main() {
     // All values in the storage are 10 days old
     final storage = MemoryResourceStorage<String, int>(
       storageName: 'test',
-      timestampProvider: TimestampProvider.from(() =>
-          DateTime.now().millisecondsSinceEpoch -
-          const Duration(days: 10).inMilliseconds),
+      timestampProvider: TimestampProvider.from(
+        () =>
+            DateTime.now().millisecondsSinceEpoch -
+            const Duration(days: 10).inMilliseconds,
+      ),
     );
     for (final duration in <CacheDuration<String, int>?>[
       null,
       const CacheDuration(minutes: 1),
-      CacheDuration.resolve((_, __, ___) => true),
+      CacheDuration.resolve((_, _, _) => true),
     ]) {
       await storage.clear();
       final resource = CachedResource<String, int>(
-          storage: storage, cacheDuration: duration);
+        storage: storage,
+        cacheDuration: duration,
+      );
       // stored with zero store time
       await resource.updateCachedValue('updated', (_) => 1);
       // stored with (old) time of the storage
@@ -88,7 +92,9 @@ void main() {
       expect(describe(await resource.get('updated')), 'success(1)');
       expect(describe(await resource.get('put')), 'success(2)');
       expect(
-          describe(await resource.get('put', forceReload: true)), 'success(2)');
+        describe(await resource.get('put', forceReload: true)),
+        'success(2)',
+      );
     }
   });
 
@@ -112,8 +118,12 @@ void main() {
 
     await resource.invalidate(key).timeout(testTimeout);
     await pump();
-    expect(
-        recorder.log, ['loading(5)', 'success(5)', 'loading(5)', 'success(5)']);
+    expect(recorder.log, [
+      'loading(5)',
+      'success(5)',
+      'loading(5)',
+      'success(5)',
+    ]);
     expect(describe(await resource.get(key)), 'success(5)');
 
     // And without listeners

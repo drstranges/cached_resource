@@ -28,8 +28,12 @@ void main() {
     test('error', () {
       final error = StateError('error');
       final trace = StackTrace.current;
-      final resource = Resource<int>.error('message',
-          error: error, stackTrace: trace, data: 1);
+      final resource = Resource<int>.error(
+        'message',
+        error: error,
+        stackTrace: trace,
+        data: 1,
+      );
       expect(resource.state, ResourceState.error);
       expect(resource.isError, isTrue);
       expect(resource.isNotError, isFalse);
@@ -44,16 +48,23 @@ void main() {
 
   group('Resource.map', () {
     test('transforms data and preserves state', () {
-      expect(Resource<int>.success(1).map((v) => '$v'),
-          Resource<String>.success('1'));
-      expect(Resource<int>.loading(1).map((v) => '$v'),
-          Resource<String>.loading('1'));
+      expect(
+        Resource<int>.success(1).map((v) => '$v'),
+        Resource<String>.success('1'),
+      );
+      expect(
+        Resource<int>.loading(1).map((v) => '$v'),
+        Resource<String>.loading('1'),
+      );
     });
 
     test('preserves error', () {
       final error = StateError('error');
-      final mapped = Resource<int>.error('message', error: error, data: 1)
-          .map((v) => v! + 1);
+      final mapped = Resource<int>.error(
+        'message',
+        error: error,
+        data: 1,
+      ).map((v) => v! + 1);
       expect(mapped.isError, isTrue);
       expect(mapped.errorMessage, 'message');
       expect(mapped.error, same(error));
@@ -65,18 +76,22 @@ void main() {
     String? join(int? a, String? b) => '$a$b';
 
     test('success if both are success', () {
-      final combined =
-          Resource<int>.success(1).combineWith(Resource.success('a'), join);
+      final combined = Resource<int>.success(
+        1,
+      ).combineWith(Resource.success('a'), join);
       expect(combined, Resource<String>.success('1a'));
     });
 
     test('loading if at least one is loading', () {
       final loading = Resource<String>.loading('a');
-      expect(Resource<int>.success(1).combineWith(loading, join).isLoading,
-          isTrue);
       expect(
-          Resource<int>.error('message').combineWith(loading, join).isLoading,
-          isTrue);
+        Resource<int>.success(1).combineWith(loading, join).isLoading,
+        isTrue,
+      );
+      expect(
+        Resource<int>.error('message').combineWith(loading, join).isLoading,
+        isTrue,
+      );
     });
 
     test('error preserves error of the failed resource', () {
@@ -89,7 +104,9 @@ void main() {
       expect(first.data, '1a');
 
       final second = failed.combineWith<String, int>(
-          Resource.success(1), (a, b) => '$a$b');
+        Resource.success(1),
+        (a, b) => '$a$b',
+      );
       expect(second.isError, isTrue);
       expect(second.errorMessage, 'message');
       expect(second.data, 'a1');
@@ -110,10 +127,10 @@ void main() {
       expect({a, b}, hasLength(1));
 
       final c = Resource.success({
-        'k': [1, 2]
+        'k': [1, 2],
       });
       final d = Resource.success({
-        'k': [1, 2]
+        'k': [1, 2],
       });
       expect(c, d);
       expect(c.hashCode, d.hashCode);
@@ -122,8 +139,10 @@ void main() {
     test('resources with different data, state or error are not equal', () {
       expect(Resource.success([1, 2]), isNot(Resource.success([1, 3])));
       expect(Resource<int>.success(1), isNot(Resource<int>.loading(1)));
-      expect(Resource<int>.error('a', data: 1),
-          isNot(Resource<int>.error('b', data: 1)));
+      expect(
+        Resource<int>.error('a', data: 1),
+        isNot(Resource<int>.error('b', data: 1)),
+      );
       expect(Resource<int>.success(1), isNot(Resource<int>.success(null)));
     });
 

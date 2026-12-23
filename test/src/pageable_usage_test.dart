@@ -24,7 +24,10 @@ class _Server {
 
   /// Loader for [OffsetPageableResource].
   Future<PageableResponse<int>> byOffset(
-      String key, int offset, int limit) async {
+    String key,
+    int offset,
+    int limit,
+  ) async {
     requests.add('offset=$offset');
     return PageableResponse(
       items.skip(offset).take(limit).toList(),
@@ -35,26 +38,28 @@ class _Server {
 
 class _ReusingSizeResource extends SizePageableResource<String, int> {
   _ReusingSizeResource(_Server server)
-      : super.inMemory('test', loadPage: server.byPage, pageSize: 3);
+    : super.inMemory('test', loadPage: server.byPage, pageSize: 3);
 
   @override
-  bool canReuseCache(SizePageableData<int> cache,
-          PageableResponse<int> firstPageResponse) =>
-      cache.items.take(pageSize).join() == firstPageResponse.items.join();
+  bool canReuseCache(
+    SizePageableData<int> cache,
+    PageableResponse<int> firstPageResponse,
+  ) => cache.items.take(pageSize).join() == firstPageResponse.items.join();
 
   @override
   bool isLoadedAll(PageableResponse<int> response, int pageSize) =>
       response.items.isEmpty;
 
   @override
-  Map<String, dynamic>? buildMeta(SizePageableData<int>? data,
-          PageableResponse<int> nextPageResponse) =>
-      {'pages': ((data?.meta?['pages'] as int?) ?? 0) + 1};
+  Map<String, dynamic>? buildMeta(
+    SizePageableData<int>? data,
+    PageableResponse<int> nextPageResponse,
+  ) => {'pages': ((data?.meta?['pages'] as int?) ?? 0) + 1};
 }
 
 class _ReusingOffsetResource extends OffsetPageableResource<String, int> {
   _ReusingOffsetResource(_Server server)
-      : super.inMemory('test', loadPage: server.byOffset, pageSize: 3);
+    : super.inMemory('test', loadPage: server.byOffset, pageSize: 3);
 
   @override
   bool canReuseCache(PageableData<int> cache, List<int> firstPageResponse) =>
@@ -62,7 +67,9 @@ class _ReusingOffsetResource extends OffsetPageableResource<String, int> {
 
   @override
   void checkConsistency(
-      PageableData<int>? data, PageableResponse<int> nextPageResponse) {
+    PageableData<int>? data,
+    PageableResponse<int> nextPageResponse,
+  ) {
     if (data != null &&
         data.meta?['total'] != nextPageResponse.meta?['total']) {
       throw const InconsistentPageDataException('total count was changed');
@@ -82,8 +89,7 @@ class _CustomSizeFactory extends SizePageableDataFactory<int> {
     required int? nextPage,
     required List<int> items,
     Map<String, dynamic>? meta,
-  }) =>
-      _CustomSizeData(nextPage: nextPage, items: items);
+  }) => _CustomSizeData(nextPage: nextPage, items: items);
 }
 
 class _CustomOffsetData extends PageableData<int> {
@@ -98,8 +104,7 @@ class _CustomOffsetFactory extends PageableDataFactory<int> {
     required bool loadedAll,
     required List<int> items,
     Map<String, dynamic>? meta,
-  }) =>
-      _CustomOffsetData(loadedAll: loadedAll, items: items);
+  }) => _CustomOffsetData(loadedAll: loadedAll, items: items);
 }
 
 void main() {
@@ -113,8 +118,11 @@ void main() {
 
     setUp(() {
       server = _Server(7);
-      resource = SizePageableResource<String, int>.inMemory('test',
-          loadPage: server.byPage, pageSize: 3);
+      resource = SizePageableResource<String, int>.inMemory(
+        'test',
+        loadPage: server.byPage,
+        pageSize: 3,
+      );
     });
 
     test('stream emits first page and then all loaded items', () async {
@@ -176,45 +184,53 @@ void main() {
       await resource.resource.get(key);
       // New item on the top shifts all items
       server.items = [100, ...server.items];
-      await expectLater(resource.loadNextPage(key),
-          throwsA(isA<InconsistentPageDataException>()));
+      await expectLater(
+        resource.loadNextPage(key),
+        throwsA(isA<InconsistentPageDataException>()),
+      );
       // Cached data was not changed
       expect((await resource.getCachedValue(key))?.items, [0, 1, 2]);
     });
 
     test('duplicates detection can be disabled', () async {
-      final resource = SizePageableResource<String, int>.inMemory('test',
-          loadPage: server.byPage,
-          pageSize: 3,
-          duplicatesDetectionEnabled: false);
+      final resource = SizePageableResource<String, int>.inMemory(
+        'test',
+        loadPage: server.byPage,
+        pageSize: 3,
+        duplicatesDetectionEnabled: false,
+      );
       await resource.resource.get(key);
       server.items = [100, ...server.items];
       await resource.loadNextPage(key);
       expect((await resource.getCachedValue(key))?.items, [0, 1, 2, 2, 3, 4]);
     });
 
-    test('error of loading next page is thrown and does not break data',
-        () async {
-      var fail = false;
-      final resource = SizePageableResource<String, int>.inMemory('test',
+    test(
+      'error of loading next page is thrown and does not break data',
+      () async {
+        var fail = false;
+        final resource = SizePageableResource<String, int>.inMemory(
+          'test',
           pageSize: 3,
           loadPage: (key, page, size) => fail
               ? Future.error(StateError('error'))
-              : server.byPage(key, page, size));
-      final recorder = Recorder(resource.asStream(key));
-      await pump();
+              : server.byPage(key, page, size),
+        );
+        final recorder = Recorder(resource.asStream(key));
+        await pump();
 
-      fail = true;
-      await expectLater(resource.loadNextPage(key), throwsStateError);
-      await pump();
-      expect(recorder.events.last.isSuccess, isTrue);
-      expect(recorder.events.last.data?.items, [0, 1, 2]);
+        fail = true;
+        await expectLater(resource.loadNextPage(key), throwsStateError);
+        await pump();
+        expect(recorder.events.last.isSuccess, isTrue);
+        expect(recorder.events.last.data?.items, [0, 1, 2]);
 
-      fail = false;
-      await resource.loadNextPage(key);
-      expect((await resource.getCachedValue(key))?.items, [0, 1, 2, 3, 4, 5]);
-      await recorder.cancel();
-    });
+        fail = false;
+        await resource.loadNextPage(key);
+        expect((await resource.getCachedValue(key))?.items, [0, 1, 2, 3, 4, 5]);
+        await recorder.cancel();
+      },
+    );
 
     test('invalidate resets data to the first page', () async {
       final recorder = Recorder(resource.asStream(key));
@@ -232,17 +248,22 @@ void main() {
 
     test('next page is ignored if data was changed while loading', () async {
       final gate = Completer<void>();
-      final resource = SizePageableResource<String, int>.inMemory('test',
-          pageSize: 3, loadPage: (key, page, size) async {
-        if (page == 2) await gate.future;
-        return server.byPage(key, page, size);
-      });
+      final resource = SizePageableResource<String, int>.inMemory(
+        'test',
+        pageSize: 3,
+        loadPage: (key, page, size) async {
+          if (page == 2) await gate.future;
+          return server.byPage(key, page, size);
+        },
+      );
       await resource.resource.get(key);
 
       final loading = resource.loadNextPage(key);
       await pump();
       await resource.putValue(
-          key, const SizePageableData(nextPage: 2, items: [9, 8, 7]));
+        key,
+        const SizePageableData(nextPage: 2, items: [9, 8, 7]),
+      );
       gate.complete();
       await loading;
       expect((await resource.getCachedValue(key))?.items, [9, 8, 7]);
@@ -252,12 +273,13 @@ void main() {
       final recorder = Recorder(resource.asStream(key));
       await pump();
       await resource.updateCachedValue(
-          key,
-          (data) => SizePageableData(
-                nextPage: data!.nextPage,
-                items: data.items.where((item) => item != 1).toList(),
-                meta: data.meta,
-              ));
+        key,
+        (data) => SizePageableData(
+          nextPage: data!.nextPage,
+          items: data.items.where((item) => item != 1).toList(),
+          meta: data.meta,
+        ),
+      );
       await pump();
       expect(recorder.successes.last?.items, [0, 2]);
 
@@ -304,15 +326,18 @@ void main() {
 
     test('custom data factory is used', () async {
       for (final resource in [
-        SizePageableResource<String, int>.inMemory('test',
-            loadPage: server.byPage,
-            pageSize: 3,
-            pageableDataFactory: const _CustomSizeFactory()),
+        SizePageableResource<String, int>.inMemory(
+          'test',
+          loadPage: server.byPage,
+          pageSize: 3,
+          pageableDataFactory: const _CustomSizeFactory(),
+        ),
         SizePageableResource<String, int>(
-            storage: MemoryResourceStorage(storageName: 'test'),
-            loadPage: server.byPage,
-            pageSize: 3,
-            pageableDataFactory: const _CustomSizeFactory()),
+          storage: MemoryResourceStorage(storageName: 'test'),
+          loadPage: server.byPage,
+          pageSize: 3,
+          pageableDataFactory: const _CustomSizeFactory(),
+        ),
       ]) {
         expect((await resource.resource.get(key)).data, isA<_CustomSizeData>());
         await resource.loadNextPage(key);
@@ -325,9 +350,11 @@ void main() {
     test('stale data is reloaded from the first page', () async {
       final storage = MemoryResourceStorage<String, SizePageableData<int>>(
         storageName: 'test',
-        timestampProvider: TimestampProvider.from(() =>
-            DateTime.now().millisecondsSinceEpoch -
-            const Duration(minutes: 2).inMilliseconds),
+        timestampProvider: TimestampProvider.from(
+          () =>
+              DateTime.now().millisecondsSinceEpoch -
+              const Duration(minutes: 2).inMilliseconds,
+        ),
       );
       final resource = SizePageableResource<String, int>(
         storage: storage,
@@ -343,8 +370,11 @@ void main() {
     test('persistent data is restored with all pages and meta', () async {
       ResourceConfig.setup(persistentStorageFactory: FakeStorageProvider());
       SizePageableResource<String, int> create() =>
-          SizePageableResource<String, int>.persistent('pages',
-              loadPage: server.byPage, pageSize: 3);
+          SizePageableResource<String, int>.persistent(
+            'pages',
+            loadPage: server.byPage,
+            pageSize: 3,
+          );
 
       final beforeRestart = create();
       await beforeRestart.resource.get(key);
@@ -369,12 +399,15 @@ void main() {
             pageSize: 2,
             decode: User.fromJson,
             loadPage: (key, page, size) async => PageableResponse(
-                List.generate(size, (i) => User(page * 10 + i, 'User'))),
+              List.generate(size, (i) => User(page * 10 + i, 'User')),
+            ),
           );
 
       await create().resource.get(key);
-      expect((await create().getCachedValue(key))?.items,
-          const [User(10, 'User'), User(11, 'User')]);
+      expect((await create().getCachedValue(key))?.items, const [
+        User(10, 'User'),
+        User(11, 'User'),
+      ]);
     });
   });
 
@@ -384,8 +417,11 @@ void main() {
 
     setUp(() {
       server = _Server(5);
-      resource = OffsetPageableResource<String, int>.inMemory('test',
-          loadPage: server.byOffset, pageSize: 3);
+      resource = OffsetPageableResource<String, int>.inMemory(
+        'test',
+        loadPage: server.byOffset,
+        pageSize: 3,
+      );
     });
 
     test('stream emits first page and then all loaded items', () async {
@@ -402,17 +438,19 @@ void main() {
       await recorder.cancel();
     });
 
-    test('requests pages with intersection until all items are loaded',
-        () async {
-      await resource.resource.get(key);
-      await resource.loadNextPage(key);
-      expect((await resource.getCachedValue(key))?.loadedAll, isFalse);
-      await resource.loadNextPage(key);
-      final data = await resource.getCachedValue(key);
-      expect(data?.items, [0, 1, 2, 3, 4]);
-      expect(data?.loadedAll, isTrue);
-      expect(server.requests, ['offset=0', 'offset=2', 'offset=4']);
-    });
+    test(
+      'requests pages with intersection until all items are loaded',
+      () async {
+        await resource.resource.get(key);
+        await resource.loadNextPage(key);
+        expect((await resource.getCachedValue(key))?.loadedAll, isFalse);
+        await resource.loadNextPage(key);
+        final data = await resource.getCachedValue(key);
+        expect(data?.items, [0, 1, 2, 3, 4]);
+        expect(data?.loadedAll, isTrue);
+        expect(server.requests, ['offset=0', 'offset=2', 'offset=4']);
+      },
+    );
 
     test('skipIfLoadedAll controls request for new items', () async {
       await resource.resource.get(key);
@@ -430,17 +468,23 @@ void main() {
       expect((await resource.getCachedValue(key))?.items, [0, 1, 2, 3, 4, 5]);
     });
 
-    test('pages are requested without intersection if it is disabled',
-        () async {
-      final resource = OffsetPageableResource<String, int>.inMemory('test',
-          loadPage: server.byOffset, pageSize: 3, intersectionCount: 0);
-      await resource.resource.get(key);
-      await resource.loadNextPage(key);
-      expect(server.requests, ['offset=0', 'offset=3']);
-      final data = await resource.getCachedValue(key);
-      expect(data?.items, [0, 1, 2, 3, 4]);
-      expect(data?.loadedAll, isTrue);
-    });
+    test(
+      'pages are requested without intersection if it is disabled',
+      () async {
+        final resource = OffsetPageableResource<String, int>.inMemory(
+          'test',
+          loadPage: server.byOffset,
+          pageSize: 3,
+          intersectionCount: 0,
+        );
+        await resource.resource.get(key);
+        await resource.loadNextPage(key);
+        expect(server.requests, ['offset=0', 'offset=3']);
+        final data = await resource.getCachedValue(key);
+        expect(data?.items, [0, 1, 2, 3, 4]);
+        expect(data?.loadedAll, isTrue);
+      },
+    );
 
     test('loadNextPage loads the first page if cache is empty', () async {
       await resource.loadNextPage(key);
@@ -451,8 +495,10 @@ void main() {
     test('throws if intersection was changed', () async {
       await resource.resource.get(key);
       server.items = [100, ...server.items];
-      await expectLater(resource.loadNextPage(key),
-          throwsA(isA<InconsistentPageDataException>()));
+      await expectLater(
+        resource.loadNextPage(key),
+        throwsA(isA<InconsistentPageDataException>()),
+      );
       expect((await resource.getCachedValue(key))?.items, [0, 1, 2]);
     });
 
@@ -471,9 +517,13 @@ void main() {
 
     test('cached data can be put and edited', () async {
       await resource.putValue(
-          key, const PageableData(loadedAll: false, items: [0, 1]));
-      await resource.updateCachedValue(key,
-          (data) => PageableData(loadedAll: false, items: [...data!.items, 2]));
+        key,
+        const PageableData(loadedAll: false, items: [0, 1]),
+      );
+      await resource.updateCachedValue(
+        key,
+        (data) => PageableData(loadedAll: false, items: [...data!.items, 2]),
+      );
       expect((await resource.getCachedValue(key))?.items, [0, 1, 2]);
       await resource.loadNextPage(key);
       expect((await resource.getCachedValue(key))?.items, [0, 1, 2, 3, 4]);
@@ -501,25 +551,36 @@ void main() {
       // Custom [checkConsistency]
       server.items = [...server.items, 5, 6];
       await expectLater(
-          resource.loadNextPage(key),
-          throwsA(isA<InconsistentPageDataException>().having(
-              (e) => e.toString(), 'toString', contains('total count'))));
+        resource.loadNextPage(key),
+        throwsA(
+          isA<InconsistentPageDataException>().having(
+            (e) => e.toString(),
+            'toString',
+            contains('total count'),
+          ),
+        ),
+      );
     });
 
     test('custom data factory is used', () async {
       for (final resource in [
-        OffsetPageableResource<String, int>.inMemory('test',
-            loadPage: server.byOffset,
-            pageSize: 3,
-            pageableDataFactory: const _CustomOffsetFactory()),
+        OffsetPageableResource<String, int>.inMemory(
+          'test',
+          loadPage: server.byOffset,
+          pageSize: 3,
+          pageableDataFactory: const _CustomOffsetFactory(),
+        ),
         OffsetPageableResource<String, int>(
-            storage: MemoryResourceStorage(storageName: 'test'),
-            loadPage: server.byOffset,
-            pageSize: 3,
-            pageableDataFactory: const _CustomOffsetFactory()),
+          storage: MemoryResourceStorage(storageName: 'test'),
+          loadPage: server.byOffset,
+          pageSize: 3,
+          pageableDataFactory: const _CustomOffsetFactory(),
+        ),
       ]) {
         expect(
-            (await resource.resource.get(key)).data, isA<_CustomOffsetData>());
+          (await resource.resource.get(key)).data,
+          isA<_CustomOffsetData>(),
+        );
         await resource.loadNextPage(key);
         final data = await resource.getCachedValue(key);
         expect(data, isA<_CustomOffsetData>());
@@ -533,31 +594,50 @@ void main() {
       ResourceConfig.setup(persistentStorageFactory: FakeStorageProvider());
 
       expect(
-          () => OffsetPageableResource<String, int>.inMemory('test',
-              loadPage: load, pageSize: 1, intersectionCount: 1),
-          throwsA(isA<AssertionError>()));
+        () => OffsetPageableResource<String, int>.inMemory(
+          'test',
+          loadPage: load,
+          pageSize: 1,
+          intersectionCount: 1,
+        ),
+        throwsA(isA<AssertionError>()),
+      );
       expect(
-          () => OffsetPageableResource<String, int>.inMemory('test',
-              loadPage: load, intersectionCount: -1),
-          throwsA(isA<AssertionError>()));
+        () => OffsetPageableResource<String, int>.inMemory(
+          'test',
+          loadPage: load,
+          intersectionCount: -1,
+        ),
+        throwsA(isA<AssertionError>()),
+      );
       expect(
-          () => OffsetPageableResource<String, int>.persistent('test',
-              loadPage: load, pageSize: 1, intersectionCount: 1),
-          throwsA(isA<AssertionError>()));
+        () => OffsetPageableResource<String, int>.persistent(
+          'test',
+          loadPage: load,
+          pageSize: 1,
+          intersectionCount: 1,
+        ),
+        throwsA(isA<AssertionError>()),
+      );
       expect(
-          () => OffsetPageableResource<String, int>(
-              storage: MemoryResourceStorage(storageName: 'test'),
-              loadPage: load,
-              pageSize: 1,
-              intersectionCount: 1),
-          throwsA(isA<AssertionError>()));
+        () => OffsetPageableResource<String, int>(
+          storage: MemoryResourceStorage(storageName: 'test'),
+          loadPage: load,
+          pageSize: 1,
+          intersectionCount: 1,
+        ),
+        throwsA(isA<AssertionError>()),
+      );
     });
 
     test('persistent data is restored with all pages and meta', () async {
       ResourceConfig.setup(persistentStorageFactory: FakeStorageProvider());
       OffsetPageableResource<String, int> create() =>
-          OffsetPageableResource<String, int>.persistent('pages',
-              loadPage: server.byOffset, pageSize: 3);
+          OffsetPageableResource<String, int>.persistent(
+            'pages',
+            loadPage: server.byOffset,
+            pageSize: 3,
+          );
 
       final beforeRestart = create();
       await beforeRestart.resource.get(key);
@@ -574,26 +654,32 @@ void main() {
   group('pageable data', () {
     test('PageableData equality and hash code', () {
       PageableData<int> create([List<int> items = const [1, 2]]) =>
-          PageableData(loadedAll: false, items: List.of(items), meta: {
-            'tags': ['a']
-          });
+          PageableData(
+            loadedAll: false,
+            items: List.of(items),
+            meta: {
+              'tags': ['a'],
+            },
+          );
       expect(create(), create());
       expect(create().hashCode, create().hashCode);
       expect(create(), isNot(create([1])));
       expect(
-          create(),
-          isNot(PageableData(
-              loadedAll: true, items: [1, 2], meta: create().meta)));
+        create(),
+        isNot(
+          PageableData(loadedAll: true, items: [1, 2], meta: create().meta),
+        ),
+      );
     });
 
     test('SizePageableData equality and hash code', () {
-      SizePageableData<int> create([int? nextPage = 2]) =>
-          SizePageableData(nextPage: nextPage, items: [
-            1,
-            2
-          ], meta: {
-            'tags': ['a']
-          });
+      SizePageableData<int> create([int? nextPage = 2]) => SizePageableData(
+        nextPage: nextPage,
+        items: [1, 2],
+        meta: {
+          'tags': ['a'],
+        },
+      );
       expect(create(), create());
       expect(create().hashCode, create().hashCode);
       expect(create(), isNot(create(3)));
@@ -610,16 +696,23 @@ void main() {
 
     test('PageableData is restored from JSON', () async {
       const data = PageableData(
-          loadedAll: true, items: [User(1, 'John')], meta: {'total': 1});
-      final decode =
-          PageableData.defaultJsonStorageDecoder<User>(User.fromJson);
+        loadedAll: true,
+        items: [User(1, 'John')],
+        meta: {'total': 1},
+      );
+      final decode = PageableData.defaultJsonStorageDecoder<User>(
+        User.fromJson,
+      );
       final restored = await decode(jsonDecode(jsonEncode(data)));
       expect(restored, data);
     });
 
     test('SizePageableData is restored from JSON', () async {
-      const data =
-          SizePageableData(nextPage: 4, items: ['a', 'b'], meta: {'total': 10});
+      const data = SizePageableData(
+        nextPage: 4,
+        items: ['a', 'b'],
+        meta: {'total': 10},
+      );
       final decode = SizePageableData.defaultJsonStorageDecoder<String>(null);
       final restored = await decode(jsonDecode(jsonEncode(data)));
       expect(restored, data);

@@ -1,3 +1,6 @@
+## 1.3.0
+* Require Dart 3.8
+
 ## 1.2.1
 * Fix `TypeError` (and endless loading) on second load of a resource created with default `cacheDuration`
 * Fix `CacheDuration(days, hours, minutes, seconds)`: duration was 1000 times longer than requested

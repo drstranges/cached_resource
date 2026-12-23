@@ -11,8 +11,8 @@ const defaultPageableResourcePageSize = 15;
 
 /// Callback to load items from the external source (server api, etc.)
 /// Page starts from 1.
-typedef LoadPageableCallback<K, V> = Future<PageableResponse<V>> Function(
-    K key, int page, int size);
+typedef LoadPageableCallback<K, V> =
+    Future<PageableResponse<V>> Function(K key, int page, int size);
 
 /// Cached resource that allows pageable loading by page and size.
 class SizePageableResource<K, V> {
@@ -37,12 +37,12 @@ class SizePageableResource<K, V> {
     this.pageSize = defaultPageableResourcePageSize,
     this.duplicatesDetectionEnabled = true,
     ResourceLogger? logger,
-  })  : _loadPage = loadPage,
-        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
-        _logger = logger ?? ResourceConfig.instance.logger,
-        _storage = storage,
-        _pageableDataFactory =
-            pageableDataFactory ?? SizePageableDataFactory<V>();
+  }) : _loadPage = loadPage,
+       _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
+       _logger = logger ?? ResourceConfig.instance.logger,
+       _storage = storage,
+       _pageableDataFactory =
+           pageableDataFactory ?? SizePageableDataFactory<V>();
 
   /// Creates pageable resource with default in-memory storage.
   ///
@@ -64,16 +64,16 @@ class SizePageableResource<K, V> {
     this.pageSize = defaultPageableResourcePageSize,
     this.duplicatesDetectionEnabled = true,
     ResourceLogger? logger,
-  })  : _loadPage = loadPage,
-        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
-        _logger = logger ?? ResourceConfig.instance.logger,
-        _pageableDataFactory =
-            pageableDataFactory ?? SizePageableDataFactory<V>(),
-        _storage = ResourceConfig.instance.inMemoryStorageFactory
-            .createStorage<K, SizePageableData<V>>(
-          storageName: storageName,
-          logger: logger ?? ResourceConfig.instance.logger,
-        );
+  }) : _loadPage = loadPage,
+       _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
+       _logger = logger ?? ResourceConfig.instance.logger,
+       _pageableDataFactory =
+           pageableDataFactory ?? SizePageableDataFactory<V>(),
+       _storage = ResourceConfig.instance.inMemoryStorageFactory
+           .createStorage<K, SizePageableData<V>>(
+             storageName: storageName,
+             logger: logger ?? ResourceConfig.instance.logger,
+           );
 
   /// Creates pageable resource with default persistent storage.
   ///
@@ -106,20 +106,23 @@ class SizePageableResource<K, V> {
     this.pageSize = defaultPageableResourcePageSize,
     this.duplicatesDetectionEnabled = true,
     ResourceLogger? logger,
-  })  : _loadPage = loadPage,
-        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
-        _logger = logger ?? ResourceConfig.instance.logger,
-        _pageableDataFactory =
-            pageableDataFactory ?? SizePageableDataFactory<V>(),
-        _storage = ResourceConfig.instance
-            .requirePersistentStorageProvider()
-            .createStorage<K, SizePageableData<V>>(
-              storageName: storageName,
-              decode: decodeSizePageableData ??
-                  SizePageableData.defaultJsonStorageDecoder<V>(
-                      decode, logger ?? ResourceConfig.instance.logger),
-              logger: logger ?? ResourceConfig.instance.logger,
-            );
+  }) : _loadPage = loadPage,
+       _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
+       _logger = logger ?? ResourceConfig.instance.logger,
+       _pageableDataFactory =
+           pageableDataFactory ?? SizePageableDataFactory<V>(),
+       _storage = ResourceConfig.instance
+           .requirePersistentStorageProvider()
+           .createStorage<K, SizePageableData<V>>(
+             storageName: storageName,
+             decode:
+                 decodeSizePageableData ??
+                 SizePageableData.defaultJsonStorageDecoder<V>(
+                   decode,
+                   logger ?? ResourceConfig.instance.logger,
+                 ),
+             logger: logger ?? ResourceConfig.instance.logger,
+           );
 
   /// Page size that used to load data from external source.
   /// Passing as [limit] param in [LoadPageableCallback].
@@ -140,10 +143,10 @@ class SizePageableResource<K, V> {
 
   late final CachedResource<K, SizePageableData<V>> _cachedResource =
       CachedResource(
-    storage: _storage,
-    fetch: _loadFirstPage,
-    cacheDuration: _cacheDuration,
-  );
+        storage: _storage,
+        fetch: _loadFirstPage,
+        cacheDuration: _cacheDuration,
+      );
 
   /// Getter for he resource to access its methods.
   CachedResource<K, SizePageableData<V>> get resource => _cachedResource;
@@ -160,9 +163,10 @@ class SizePageableResource<K, V> {
   ///
   /// Call [loadNextPage] to load new page. After new page loaded it emits
   /// new resource with all loaded items: old + new page.
-  Stream<Resource<SizePageableData<V>>> asStream(K key,
-          {bool forceReload = false}) =>
-      _cachedResource.asStream(key, forceReload: forceReload);
+  Stream<Resource<SizePageableData<V>>> asStream(
+    K key, {
+    bool forceReload = false,
+  }) => _cachedResource.asStream(key, forceReload: forceReload);
 
   /// Makes cache stale.
   ///
@@ -176,12 +180,11 @@ class SizePageableResource<K, V> {
     K key, {
     bool reloadIfListened = true,
     bool emitLoadingOnReload = true,
-  }) =>
-      _cachedResource.invalidate(
-        key,
-        reloadIfListened: reloadIfListened,
-        emitLoadingOnReload: emitLoadingOnReload,
-      );
+  }) => _cachedResource.invalidate(
+    key,
+    reloadIfListened: reloadIfListened,
+    emitLoadingOnReload: emitLoadingOnReload,
+  );
 
   /// Closes all active subscriptions for the resource assigned to [key]
   /// and deletes its cached value from storage
@@ -209,8 +212,7 @@ class SizePageableResource<K, V> {
   Future<SizePageableData<V>?> getCachedValue(
     K key, {
     bool synchronized = true,
-  }) =>
-      _cachedResource.getCachedValue(key, synchronized: synchronized);
+  }) => _cachedResource.getCachedValue(key, synchronized: synchronized);
 
   /// Puts new value to cache and emits Resource.success(value)
   Future<void> putValue(K key, SizePageableData<V> value) =>
@@ -228,20 +230,26 @@ class SizePageableResource<K, V> {
       final currentData = await _cachedResource.getCachedValue(key);
       if (currentData?.loadedAll == true) {
         _logger?.trace(
-            LoggerLevel.debug, 'PageableRes: All items are already loaded');
+          LoggerLevel.debug,
+          'PageableRes: All items are already loaded',
+        );
         return;
       }
       final nextPage = currentData?.nextPage ?? 1;
       _logger?.trace(
-          LoggerLevel.debug, 'PageableRes: Load next page [$nextPage]');
+        LoggerLevel.debug,
+        'PageableRes: Load next page [$nextPage]',
+      );
 
       final nextPageResponse = await _loadPage(key, nextPage, pageSize);
       final loadedItems = nextPageResponse.items;
 
       await _cachedResource.updateCachedValue(key, (data) {
         if (data != currentData) {
-          _logger?.trace(LoggerLevel.warning,
-              'PageableRes: Cached data was changed during loading next page => ignore next page data');
+          _logger?.trace(
+            LoggerLevel.warning,
+            'PageableRes: Cached data was changed during loading next page => ignore next page data',
+          );
           return data;
         }
         final oldItems = data?.items ?? <V>[];
@@ -250,29 +258,33 @@ class SizePageableResource<K, V> {
         }
         checkConsistency(data, nextPageResponse);
         return _pageableDataFactory.create(
-          nextPage:
-              isLoadedAll(nextPageResponse, pageSize) ? null : nextPage + 1,
+          nextPage: isLoadedAll(nextPageResponse, pageSize)
+              ? null
+              : nextPage + 1,
           items: oldItems + loadedItems,
           meta: buildMeta(data, nextPageResponse),
         );
       });
     } catch (error, trace) {
-      _logger?.trace(LoggerLevel.error, 'PageableRes: Error loading next page',
-          error, trace);
+      _logger?.trace(
+        LoggerLevel.error,
+        'PageableRes: Error loading next page',
+        error,
+        trace,
+      );
       rethrow;
     } finally {
       _loadingKeys.remove(key);
     }
   }
 
-  void _assertIntersectedItems(
-    List<V> oldItems,
-    List<V> nextPage,
-  ) {
+  void _assertIntersectedItems(List<V> oldItems, List<V> nextPage) {
     final intersectedItems = oldItems.toSet().intersection(nextPage.toSet());
     if (intersectedItems.isNotEmpty) {
-      _logger?.trace(LoggerLevel.warning,
-          'PageableRes: Data inconsistent: new page has items from the previous page');
+      _logger?.trace(
+        LoggerLevel.warning,
+        'PageableRes: Data inconsistent: new page has items from the previous page',
+      );
       throw const InconsistentPageDataException();
     }
   }
@@ -283,8 +295,10 @@ class SizePageableResource<K, V> {
     final items = firstPageResponse.items;
     // Try to detect if we can reuse cached data
     // to not reset cache to the first page.
-    final cache =
-        await _cachedResource.getCachedValue(key, synchronized: false);
+    final cache = await _cachedResource.getCachedValue(
+      key,
+      synchronized: false,
+    );
     if (cache != null && canReuseCache(cache, firstPageResponse)) {
       // First page of cached data is the same as newly requested.
       // Assume that there are no changes and we can keep cached data.
@@ -321,8 +335,7 @@ class SizePageableResource<K, V> {
   bool canReuseCache(
     SizePageableData<V> cache,
     PageableResponse<V> firstPageResponse,
-  ) =>
-      false;
+  ) => false;
 
   /// Override this method to check if all items are loaded.
   bool isLoadedAll(PageableResponse<V> response, int pageSize) =>

@@ -17,7 +17,7 @@ import 'widgets/error_state_widget.dart';
 
 class ProductStoreListCubit extends Cubit<_State> {
   ProductStoreListCubit(this._repository)
-      : super(const _State(isLoading: true));
+    : super(const _State(isLoading: true));
 
   final StorePageableRepository _repository;
   StreamSubscription? _sub;
@@ -26,12 +26,14 @@ class ProductStoreListCubit extends Cubit<_State> {
     _sub = _repository.asStream(productId).listen((resource) {
       if (resource.hasData) {
         // there is data (newly fetched or from cache) regardless if we have error or not
-        emit(_State(
-          items: resource.data!.items,
-          loadedAll: resource.data!.loadedAll,
-          totalCount: resource.data!.totalCount,
-          hasError: resource.isError,
-        ));
+        emit(
+          _State(
+            items: resource.data!.items,
+            loadedAll: resource.data!.loadedAll,
+            totalCount: resource.data!.totalCount,
+            hasError: resource.isError,
+          ),
+        );
       } else if (resource.isError) {
         emit(_State(hasError: resource.isError));
       } else {
@@ -88,40 +90,48 @@ class ProductStoreListPage extends StatelessWidget {
       body: Padding(
         padding: const EdgeInsets.all(20.0),
         child: BlocProvider<ProductStoreListCubit>(
-          create: (_) => ProductStoreListCubit(Di.storePageableRepository)
-            ..init(productId),
+          create: (_) =>
+              ProductStoreListCubit(Di.storePageableRepository)
+                ..init(productId),
           child: BlocConsumer<ProductStoreListCubit, _State>(
-              listener: (context, state) {
-            if (state.hasError && state.items.isNotEmpty) {
-              // There is cached data but we received an error => show SnackBar.
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text('Demo error during network request!')));
-            }
-          }, builder: (context, state) {
-            return switch (state) {
-              _State(items: final items, totalCount: final totalCount)
-                  when items.isNotEmpty =>
-                StoreList(
-                  items,
-                  productId: productId,
-                  loadedAll: state.loadedAll,
-                  totalCount: totalCount,
+            listener: (context, state) {
+              if (state.hasError && state.items.isNotEmpty) {
+                // There is cached data but we received an error => show SnackBar.
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Demo error during network request!'),
+                  ),
+                );
+              }
+            },
+            builder: (context, state) {
+              return switch (state) {
+                _State(items: final items, totalCount: final totalCount)
+                    when items.isNotEmpty =>
+                  StoreList(
+                    items,
+                    productId: productId,
+                    loadedAll: state.loadedAll,
+                    totalCount: totalCount,
+                  ),
+                _State(hasError: true) => ErrorStateWidget(
+                  onRetry: () {
+                    context.read<ProductStoreListCubit>().refresh(productId);
+                  },
                 ),
-              _State(hasError: true) => ErrorStateWidget(onRetry: () {
-                  context.read<ProductStoreListCubit>().refresh(productId);
-                }),
-              _State(isLoading: true) => const ProgressStateWidget(),
-              _ => const SizedBox.expand(
-                  child: Center(child: Text('Empty')),
-                ),
-            };
-          }),
+                _State(isLoading: true) => const ProgressStateWidget(),
+                _ => const SizedBox.expand(child: Center(child: Text('Empty'))),
+              };
+            },
+          ),
         ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           Di.api.addProductStoreOnTop(
-              productId, 'New Store #${DateTime.now().toIso8601String()}');
+            productId,
+            'New Store #${DateTime.now().toIso8601String()}',
+          );
         },
         child: const Icon(Icons.add),
       ),

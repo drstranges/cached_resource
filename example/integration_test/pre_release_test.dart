@@ -47,14 +47,14 @@ Future<void> _pumpUntilFound(
 }
 
 List<Product> _products(int count, {String price = '\$1'}) => List.generate(
-      count,
-      (i) => Product(
-        id: '$i',
-        title: 'Product $i',
-        iconUrl: 'phone_android',
-        price: price,
-      ),
-    );
+  count,
+  (i) => Product(
+    id: '$i',
+    title: 'Product $i',
+    iconUrl: 'phone_android',
+    price: price,
+  ),
+);
 
 String _titles(Iterable<Product>? products) =>
     products?.map((p) => '${p.title} ${p.price}').join(', ') ?? 'null';
@@ -65,7 +65,10 @@ class _StoreServer {
   final requests = <String>[];
 
   Future<PageableResponse<ProductStore>> byOffset(
-      String key, int offset, int limit) async {
+    String key,
+    int offset,
+    int limit,
+  ) async {
     requests.add('offset=$offset');
     return PageableResponse(
       stores.skip(offset).take(limit).toList(),
@@ -74,7 +77,10 @@ class _StoreServer {
   }
 
   Future<PageableResponse<ProductStore>> byPage(
-      String key, int page, int size) async {
+    String key,
+    int page,
+    int size,
+  ) async {
     requests.add('page=$page');
     return PageableResponse(
       stores.skip((page - 1) * size).take(size).toList(),
@@ -96,17 +102,22 @@ void main() {
   });
 
   group('persistent storage', () {
-    testWidgets('fetched value is stored and restored without fetch',
-        (tester) async {
+    testWidgets('fetched value is stored and restored without fetch', (
+      tester,
+    ) async {
       var calls = 0;
       CachedResource<String, int> create() =>
-          CachedResource<String, int>.persistent('it_counter',
-              fetch: (_) async => ++calls);
+          CachedResource<String, int>.persistent(
+            'it_counter',
+            fetch: (_) async => ++calls,
+          );
 
       final events = <String>[];
       final resource = create();
-      final subscription =
-          resource.asStream(_key).map(_describe).listen(events.add);
+      final subscription = resource
+          .asStream(_key)
+          .map(_describe)
+          .listen(events.add);
       await resource.get(_key).timeout(_timeout);
       await Future<void>.delayed(const Duration(milliseconds: 100));
       await subscription.cancel();
@@ -114,9 +125,13 @@ void main() {
 
       // New instance (like after restart of an app) with default duration
       expect(
-          _describe(await create().get(_key).timeout(_timeout)), 'success(1)');
+        _describe(await create().get(_key).timeout(_timeout)),
+        'success(1)',
+      );
       expect(
-          _describe(await create().get(_key).timeout(_timeout)), 'success(1)');
+        _describe(await create().get(_key).timeout(_timeout)),
+        'success(1)',
+      );
       expect(calls, 1);
     });
 
@@ -134,7 +149,9 @@ void main() {
       final fetched = await create().get(_key).timeout(_timeout);
       expect(fetched.isSuccess, isTrue);
       expect(
-          _titles(fetched.data), r'Product 0 $1, Product 1 $1, Product 2 $1');
+        _titles(fetched.data),
+        r'Product 0 $1, Product 1 $1, Product 2 $1',
+      );
 
       final restored = await create().get(_key).timeout(_timeout);
       expect(_titles(restored.data), _titles(fetched.data));
@@ -146,8 +163,9 @@ void main() {
       expect(calls, 1);
     });
 
-    testWidgets('value is edited, invalidated and removed on disk',
-        (tester) async {
+    testWidgets('value is edited, invalidated and removed on disk', (
+      tester,
+    ) async {
       var calls = 0;
       CachedResource<String, List<Product>> create() =>
           CachedResource<String, List<Product>>.persistent(
@@ -159,18 +177,26 @@ void main() {
 
       await create().get(_key).timeout(_timeout);
       await create().updateCachedValue(
-          _key, (products) => products?.where((p) => p.id != '1').toList());
+        _key,
+        (products) => products?.where((p) => p.id != '1').toList(),
+      );
       // Edited value is still fresh
-      expect(_titles((await create().get(_key).timeout(_timeout)).data),
-          r'Product 0 $1, Product 2 $1');
+      expect(
+        _titles((await create().get(_key).timeout(_timeout)).data),
+        r'Product 0 $1, Product 2 $1',
+      );
       expect(calls, 1);
 
       // Invalidated value is stale for a new instance
       await create().invalidate(_key).timeout(_timeout);
-      expect(_titles(await create().getCachedValue(_key)),
-          r'Product 0 $1, Product 2 $1');
-      expect(_titles((await create().get(_key).timeout(_timeout)).data),
-          r'Product 0 $2, Product 1 $2, Product 2 $2');
+      expect(
+        _titles(await create().getCachedValue(_key)),
+        r'Product 0 $1, Product 2 $1',
+      );
+      expect(
+        _titles((await create().get(_key).timeout(_timeout)).data),
+        r'Product 0 $2, Product 1 $2, Product 2 $2',
+      );
       expect(calls, 2);
 
       await create().remove(_key).timeout(_timeout);
@@ -183,30 +209,41 @@ void main() {
 
     testWidgets('listened resource is reloaded on invalidate', (tester) async {
       var calls = 0;
-      final resource = CachedResource<String, int>.persistent('it_invalidate',
-          fetch: (_) async => ++calls);
+      final resource = CachedResource<String, int>.persistent(
+        'it_invalidate',
+        fetch: (_) async => ++calls,
+      );
       final events = <String>[];
-      final subscription =
-          resource.asStream(_key).map(_describe).listen(events.add);
+      final subscription = resource
+          .asStream(_key)
+          .map(_describe)
+          .listen(events.add);
       await resource.get(_key).timeout(_timeout);
 
       await resource.invalidate(_key).timeout(_timeout);
       await Future<void>.delayed(const Duration(milliseconds: 100));
-      expect(
-          events, ['loading(null)', 'success(1)', 'loading(1)', 'success(2)']);
+      expect(events, [
+        'loading(null)',
+        'success(1)',
+        'loading(1)',
+        'success(2)',
+      ]);
       await subscription.cancel();
     });
 
     testWidgets('error of fetch is emitted with cached value', (tester) async {
       var fail = false;
       CachedResource<String, int> create() =>
-          CachedResource<String, int>.persistent('it_error',
-              fetch: (_) async => fail ? throw Exception('no network') : 1);
+          CachedResource<String, int>.persistent(
+            'it_error',
+            fetch: (_) async => fail ? throw Exception('no network') : 1,
+          );
 
       await create().get(_key).timeout(_timeout);
       fail = true;
-      final failed =
-          await create().get(_key, forceReload: true).timeout(_timeout);
+      final failed = await create()
+          .get(_key, forceReload: true)
+          .timeout(_timeout);
       expect(_describe(failed), 'error(1)');
       expect(await create().getCachedValue(_key), 1);
     });
@@ -216,9 +253,9 @@ void main() {
           CachedResource<VisibilityGroup, bool>.persistent('it_visibility');
 
       expect(
-          _describe(
-              await create().get(VisibilityGroup.price).timeout(_timeout)),
-          'success(null)');
+        _describe(await create().get(VisibilityGroup.price).timeout(_timeout)),
+        'success(null)',
+      );
 
       final events = <bool?>[];
       final resource = create();
@@ -230,7 +267,9 @@ void main() {
       await resource.get(VisibilityGroup.price).timeout(_timeout);
       await Future<void>.delayed(const Duration(milliseconds: 100));
       Future<void> toggle() => resource.updateCachedValue(
-          VisibilityGroup.price, (visible) => !(visible ?? true));
+        VisibilityGroup.price,
+        (visible) => !(visible ?? true),
+      );
       await toggle();
       await toggle();
       await toggle();
@@ -240,30 +279,35 @@ void main() {
 
       // New instance, any cache duration: value is never stale without fetch
       final restored = CachedResource<VisibilityGroup, bool>.persistent(
-          'it_visibility',
-          cacheDuration: const CacheDuration(seconds: 0));
+        'it_visibility',
+        cacheDuration: const CacheDuration(seconds: 0),
+      );
       expect(
-          _describe(
-              await restored.get(VisibilityGroup.price).timeout(_timeout)),
-          'success(false)');
+        _describe(await restored.get(VisibilityGroup.price).timeout(_timeout)),
+        'success(false)',
+      );
       expect(
-          _describe(await restored
-              .get(VisibilityGroup.accountBalance)
-              .timeout(_timeout)),
-          'success(null)');
+        _describe(
+          await restored.get(VisibilityGroup.accountBalance).timeout(_timeout),
+        ),
+        'success(null)',
+      );
 
       await restored.invalidate(VisibilityGroup.price).timeout(_timeout);
       expect(await create().getCachedValue(VisibilityGroup.price), isFalse);
     });
 
-    testWidgets('remove and clearAll work while fetch is in flight',
-        (tester) async {
+    testWidgets('remove and clearAll work while fetch is in flight', (
+      tester,
+    ) async {
       final fetches = <Completer<int>>[];
-      final resource =
-          CachedResource<String, int>.persistent('it_in_flight', fetch: (_) {
-        fetches.add(Completer());
-        return fetches.last.future;
-      });
+      final resource = CachedResource<String, int>.persistent(
+        'it_in_flight',
+        fetch: (_) {
+          fetches.add(Completer());
+          return fetches.last.future;
+        },
+      );
 
       var subscription = resource.asStream(_key).listen((_) {});
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -294,8 +338,10 @@ void main() {
 
     testWidgets('long and non ASCII keys are supported', (tester) async {
       CachedResource<String, String> create() =>
-          CachedResource<String, String>.persistent('it_keys',
-              fetch: (key) async => 'value of ${key.hashCode}');
+          CachedResource<String, String>.persistent(
+            'it_keys',
+            fetch: (key) async => 'value of ${key.hashCode}',
+          );
 
       final keys = [
         'ключ ✓',
@@ -313,12 +359,15 @@ void main() {
       // Storage is still readable and values can be removed one by one
       await create().remove(keys[2]).timeout(_timeout);
       expect(await create().getCachedValue(keys[2]), isNull);
-      expect(await create().getCachedValue(keys[3]),
-          'value of ${keys[3].hashCode}');
+      expect(
+        await create().getCachedValue(keys[3]),
+        'value of ${keys[3].hashCode}',
+      );
     });
 
-    testWidgets('offset pageable resource restores pages and meta',
-        (tester) async {
+    testWidgets('offset pageable resource restores pages and meta', (
+      tester,
+    ) async {
       final server = _StoreServer();
       OffsetPageableResource<String, ProductStore> create() =>
           OffsetPageableResource<String, ProductStore>.persistent(
@@ -334,8 +383,13 @@ void main() {
 
       final restored =
           (await create().resource.get(_key).timeout(_timeout)).data;
-      expect(restored?.items.map((s) => s.name),
-          ['Store 0', 'Store 1', 'Store 2', 'Store 3', 'Store 4']);
+      expect(restored?.items.map((s) => s.name), [
+        'Store 0',
+        'Store 1',
+        'Store 2',
+        'Store 3',
+        'Store 4',
+      ]);
       expect(restored?.loadedAll, isFalse);
       expect(restored?.meta, {'totalCount': 7});
       expect(server.requests, ['offset=0', 'offset=2']);
@@ -349,15 +403,17 @@ void main() {
 
       await next.invalidate(_key).timeout(_timeout);
       expect(
-          (await create().resource.get(_key).timeout(_timeout))
-              .data
-              ?.items
-              .length,
-          3);
+        (await create().resource.get(_key).timeout(_timeout))
+            .data
+            ?.items
+            .length,
+        3,
+      );
     });
 
-    testWidgets('size pageable resource restores pages and meta',
-        (tester) async {
+    testWidgets('size pageable resource restores pages and meta', (
+      tester,
+    ) async {
       final server = _StoreServer();
       SizePageableResource<String, ProductStore> create() =>
           SizePageableResource<String, ProductStore>.persistent(
@@ -392,25 +448,35 @@ void main() {
     testWidgets('value is stored, restored and removed', (tester) async {
       var calls = 0;
       CachedResource<String, String> create() =>
-          CachedResource<String, String>.secure('it_secret',
-              fetch: (key) async => 'secret of $key #${++calls}');
+          CachedResource<String, String>.secure(
+            'it_secret',
+            fetch: (key) async => 'secret of $key #${++calls}',
+          );
       await create().clearAll().timeout(_timeout);
 
-      expect(_describe(await create().get('a').timeout(_timeout)),
-          'success(secret of a #1)');
-      expect(_describe(await create().get('b').timeout(_timeout)),
-          'success(secret of b #2)');
+      expect(
+        _describe(await create().get('a').timeout(_timeout)),
+        'success(secret of a #1)',
+      );
+      expect(
+        _describe(await create().get('b').timeout(_timeout)),
+        'success(secret of b #2)',
+      );
       // Restored without fetch
-      expect(_describe(await create().get('a').timeout(_timeout)),
-          'success(secret of a #1)');
+      expect(
+        _describe(await create().get('a').timeout(_timeout)),
+        'success(secret of a #1)',
+      );
       expect(calls, 2);
 
       // Last value is not kept in memory by default
       final resource = create();
       await resource.get('a').timeout(_timeout);
       final events = <String>[];
-      final subscription =
-          resource.asStream('a').map(_describe).listen(events.add);
+      final subscription = resource
+          .asStream('a')
+          .map(_describe)
+          .listen(events.add);
       await resource.get('a').timeout(_timeout);
       await Future<void>.delayed(const Duration(milliseconds: 200));
       await subscription.cancel();
@@ -418,8 +484,10 @@ void main() {
       expect(events.last, 'success(secret of a #1)');
 
       await create().invalidate('a').timeout(_timeout);
-      expect(_describe(await create().get('a').timeout(_timeout)),
-          'success(secret of a #3)');
+      expect(
+        _describe(await create().get('a').timeout(_timeout)),
+        'success(secret of a #3)',
+      );
 
       await create().remove('a').timeout(_timeout);
       expect(await create().getCachedValue('a'), isNull);
@@ -459,18 +527,22 @@ void main() {
   });
 
   group('example app', () {
-    testWidgets('shows products, toggles prices and opens stores',
-        (tester) async {
+    testWidgets('shows products, toggles prices and opens stores', (
+      tester,
+    ) async {
       await tester.pumpWidget(const MyApp());
 
       // Fake api fails on the first request to demonstrate error state.
       final retry = find.text('Retry');
       final product = find.text('Smartphone');
       await _pumpUntilFound(
-          tester,
-          find.byWidgetPredicate((widget) =>
+        tester,
+        find.byWidgetPredicate(
+          (widget) =>
               widget is Text &&
-              (widget.data == 'Retry' || widget.data == 'Smartphone')));
+              (widget.data == 'Retry' || widget.data == 'Smartphone'),
+        ),
+      );
       if (retry.evaluate().isNotEmpty) {
         await tester.tap(retry);
         await _pumpUntilFound(tester, product);
@@ -492,7 +564,9 @@ void main() {
       // Persistent pageable resource: stores
       await tester.tap(find.text('Where to buy'));
       await _pumpUntilFound(
-          tester, find.textContaining('Total stores: 200, loaded: 15'));
+        tester,
+        find.textContaining('Total stores: 200, loaded: 15'),
+      );
     });
   });
 }

@@ -73,12 +73,12 @@ class NetworkBoundResource<K, V> {
     ResourceLogger? logger,
     TimestampProvider timestampProvider = const TimestampProvider(),
     bool internalCacheEnabled = true,
-  })  : _logger = logger,
-        _fetch = fetch,
-        _cacheDuration = cacheDuration,
-        _storage = storage,
-        _timestampProvider = timestampProvider,
-        _last = _InternalCache<V>(enabled: internalCacheEnabled);
+  }) : _logger = logger,
+       _fetch = fetch,
+       _cacheDuration = cacheDuration,
+       _storage = storage,
+       _timestampProvider = timestampProvider,
+       _last = _InternalCache<V>(enabled: internalCacheEnabled);
 
   final K _resourceKey;
   final FetchCallable<K, V>? _fetch;
@@ -118,18 +118,20 @@ class NetworkBoundResource<K, V> {
   /// even if cache is not stale yet. In this case the stream skips the result
   /// of a loading that was started before the subscription.
   Stream<Resource<V>> asStream({bool forceReload = false}) => Rx.defer(() {
-        _requestLoading(forceReload: forceReload);
-        // The subscriber that forced reload should not receive the result
-        // of a loading that was already in flight before its request.
-        final awaitedReload = forceReload ? _requestedReloads : 0;
-        return _subject
-            .where((emission) =>
-                emission.resource.isLoading ||
-                emission.completedReloads >= awaitedReload)
-            .map((emission) => emission.resource)
-            .startWith(Resource.loading(_last.value))
-            .distinct();
-      });
+    _requestLoading(forceReload: forceReload);
+    // The subscriber that forced reload should not receive the result
+    // of a loading that was already in flight before its request.
+    final awaitedReload = forceReload ? _requestedReloads : 0;
+    return _subject
+        .where(
+          (emission) =>
+              emission.resource.isLoading ||
+              emission.completedReloads >= awaitedReload,
+        )
+        .map((emission) => emission.resource)
+        .startWith(Resource.loading(_last.value))
+        .distinct();
+  });
 
   /// Applies [edit] function to cached value and emit as new success value
   /// If [notifyOnNull] set as true then will emit success(null) in case
@@ -179,9 +181,9 @@ class NetworkBoundResource<K, V> {
 
   /// Puts new value in cache and emits Resource.success(value)
   Future<void> putValue(V value) => _lock.synchronized(() async {
-        await _storage.put(_resourceKey, value);
-        _emit(Resource.success(value));
-      });
+    await _storage.put(_resourceKey, value);
+    _emit(Resource.success(value));
+  });
 
   /// Removes resource associated to [_resourceKey] from cache
   Future<void> clearCache() {
@@ -256,14 +258,20 @@ class NetworkBoundResource<K, V> {
       // Emit it to not keep subscribers in the loading state forever.
       _shouldReload = false;
       _completedReloads = _requestedReloads;
-      _logger?.trace(LoggerLevel.error,
-          'Error loading resource by key [$_resourceKey]', error, trace);
-      _emit(Resource.error(
+      _logger?.trace(
+        LoggerLevel.error,
         'Error loading resource by key [$_resourceKey]',
-        error: error,
-        stackTrace: trace,
-        data: _last.value,
-      ));
+        error,
+        trace,
+      );
+      _emit(
+        Resource.error(
+          'Error loading resource by key [$_resourceKey]',
+          error: error,
+          stackTrace: trace,
+          data: _last.value,
+        ),
+      );
     } finally {
       _isLoading = false;
     }
@@ -274,74 +282,78 @@ class NetworkBoundResource<K, V> {
   }
 
   Future<void> _loadFromCache() => _lock.synchronized(() async {
-        // No need to perform another requested loading as fetch was not called yet
-        _shouldReload = false;
-        final reloads = _requestedReloads;
-        final cache = await _storage.getOrNull(_resourceKey);
-        _completedReloads = reloads;
-        _emit(Resource.success(cache?.value));
-      });
+    // No need to perform another requested loading as fetch was not called yet
+    _shouldReload = false;
+    final reloads = _requestedReloads;
+    final cache = await _storage.getOrNull(_resourceKey);
+    _completedReloads = reloads;
+    _emit(Resource.success(cache?.value));
+  });
 
   Future<void> _loadFromExternal() => _lock.synchronized(() async {
-        assert(_fetch != null);
-        final cacheVersion = _cacheVersion;
-        // get value from cache
-        final cache = await _storage.getOrNull(_resourceKey);
-        if (_isClosed) return;
-        if (cacheVersion != _cacheVersion) {
-          // Cache was cleared while reading => read it again.
-          _shouldReload = true;
-          return;
-        }
+    assert(_fetch != null);
+    final cacheVersion = _cacheVersion;
+    // get value from cache
+    final cache = await _storage.getOrNull(_resourceKey);
+    if (_isClosed) return;
+    if (cacheVersion != _cacheVersion) {
+      // Cache was cleared while reading => read it again.
+      _shouldReload = true;
+      return;
+    }
 
-        if (_last.value != cache?.value) {
-          _emit(Resource.loading(cache?.value));
-        }
+    if (_last.value != cache?.value) {
+      _emit(Resource.loading(cache?.value));
+    }
 
-        // if cache is stale then need to reload resource from external source
-        bool shouldReload =
-            _shouldReload || (cache != null && _isCacheStale(cache));
+    // if cache is stale then need to reload resource from external source
+    bool shouldReload =
+        _shouldReload || (cache != null && _isCacheStale(cache));
 
-        // no need to perform another requested loading as fetch was not called yet
-        _shouldReload = false;
-        final reloads = _requestedReloads;
+    // no need to perform another requested loading as fetch was not called yet
+    _shouldReload = false;
+    final reloads = _requestedReloads;
 
-        if (cache != null && !shouldReload) {
-          // There is not stale cache and forceReload not requested
-          _completedReloads = reloads;
-          _emit(Resource.success(cache.value));
-          return;
-        }
+    if (cache != null && !shouldReload) {
+      // There is not stale cache and forceReload not requested
+      _completedReloads = reloads;
+      _emit(Resource.success(cache.value));
+      return;
+    }
 
-        // fetch new value from external source
-        Resource<V> result;
-        try {
-          // Future.sync to handle a synchronous error of the callback as well
-          final data = await Future.sync(() => _fetch!(_resourceKey));
-          if (_isClosed) return;
-          if (cacheVersion != _cacheVersion) {
-            // Cache was cleared while fetching, so the fetched value can be
-            // outdated (for example, it belongs to a logged out user).
-            // Don't store it, fetch again.
-            _shouldReload = true;
-            return;
-          }
-          //store new value in the cache before emitting
-          await _storage.put(_resourceKey, data);
-          result = Resource.success(data);
-        } catch (error, trace) {
-          _logger?.trace(LoggerLevel.error,
-              'Error loading resource by key [$_resourceKey]', error, trace);
-          result = Resource.error(
-            'Error loading resource by key [$_resourceKey]',
-            error: error,
-            stackTrace: trace,
-            data: cacheVersion == _cacheVersion ? cache?.value : null,
-          );
-        }
-        _completedReloads = reloads;
-        _emit(result);
-      });
+    // fetch new value from external source
+    Resource<V> result;
+    try {
+      // Future.sync to handle a synchronous error of the callback as well
+      final data = await Future.sync(() => _fetch!(_resourceKey));
+      if (_isClosed) return;
+      if (cacheVersion != _cacheVersion) {
+        // Cache was cleared while fetching, so the fetched value can be
+        // outdated (for example, it belongs to a logged out user).
+        // Don't store it, fetch again.
+        _shouldReload = true;
+        return;
+      }
+      //store new value in the cache before emitting
+      await _storage.put(_resourceKey, data);
+      result = Resource.success(data);
+    } catch (error, trace) {
+      _logger?.trace(
+        LoggerLevel.error,
+        'Error loading resource by key [$_resourceKey]',
+        error,
+        trace,
+      );
+      result = Resource.error(
+        'Error loading resource by key [$_resourceKey]',
+        error: error,
+        stackTrace: trace,
+        data: cacheVersion == _cacheVersion ? cache?.value : null,
+      );
+    }
+    _completedReloads = reloads;
+    _emit(result);
+  });
 
   /// Zero [CacheEntry.storeTime] means that cache was invalidated,
   /// so it is stale regardless of [CacheDuration].

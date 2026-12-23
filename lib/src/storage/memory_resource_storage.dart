@@ -18,11 +18,10 @@ class MemoryResourceStorageProvider implements ResourceStorageProvider {
     StorageExecutor? executor,
     TimestampProvider? timestampProvider,
     ResourceLogger? logger,
-  }) =>
-      MemoryResourceStorage(
-        storageName: storageName,
-        timestampProvider: timestampProvider ?? const TimestampProvider(),
-      );
+  }) => MemoryResourceStorage(
+    storageName: storageName,
+    timestampProvider: timestampProvider ?? const TimestampProvider(),
+  );
 }
 
 /// Simple in-memory key-value resource storage

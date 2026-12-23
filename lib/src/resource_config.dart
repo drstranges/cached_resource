@@ -69,8 +69,10 @@ class ResourceConfig {
   ResourceStorageProvider requirePersistentStorageProvider() {
     final factory = persistentStorageFactory;
     if (factory == null) {
-      throw StateError('Factory for persistent storage not set.'
-          ' Call [ResourceConfig.setup] before usage.');
+      throw StateError(
+        'Factory for persistent storage not set.'
+        ' Call [ResourceConfig.setup] before usage.',
+      );
     }
     return factory;
   }
@@ -79,8 +81,10 @@ class ResourceConfig {
   ResourceStorageProvider requireSecureStorageProvider() {
     final factory = secureStorageFactory;
     if (factory == null) {
-      throw StateError('Factory for secure storage not set.'
-          ' Call [ResourceConfig.setup] before usage.');
+      throw StateError(
+        'Factory for secure storage not set.'
+        ' Call [ResourceConfig.setup] before usage.',
+      );
     }
     return factory;
   }

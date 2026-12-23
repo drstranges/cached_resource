@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-library cached_resource;
+library;
 
 /// Cached resource implementation based on `NetworkBoundResource`
 /// to follow the single source of truth principle.

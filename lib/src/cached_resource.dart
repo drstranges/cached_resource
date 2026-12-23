@@ -80,13 +80,13 @@ class CachedResource<K, V> {
     FetchCallable<K, V>? fetch,
     CacheDuration<K, V>? cacheDuration,
     bool internalCacheEnabled = true,
-  })  : _fetch = fetch,
-        _storage = storage,
-        _internalCacheEnabled = internalCacheEnabled,
-        // Not a const default value: a const default can not depend on
-        // [K] and [V], so it would be created as CacheDuration<Never, Never>
-        // and fail with a TypeError on first usage.
-        _cacheDuration = cacheDuration ?? CacheDuration<K, V>.neverStale();
+  }) : _fetch = fetch,
+       _storage = storage,
+       _internalCacheEnabled = internalCacheEnabled,
+       // Not a const default value: a const default can not depend on
+       // [K] and [V], so it would be created as CacheDuration<Never, Never>
+       // and fail with a TypeError on first usage.
+       _cacheDuration = cacheDuration ?? CacheDuration<K, V>.neverStale();
 
   /// Creates CachedResource with In-Memory storage.
   ///
@@ -101,14 +101,14 @@ class CachedResource<K, V> {
     FetchCallable<K, V>? fetch,
     CacheDuration<K, V>? cacheDuration,
   }) : this(
-          storage: ResourceConfig.instance.inMemoryStorageFactory
-              .createStorage<K, V>(
-            storageName: cacheName,
-            logger: ResourceConfig.instance.logger,
-          ),
-          fetch: fetch,
-          cacheDuration: cacheDuration,
-        );
+         storage: ResourceConfig.instance.inMemoryStorageFactory
+             .createStorage<K, V>(
+               storageName: cacheName,
+               logger: ResourceConfig.instance.logger,
+             ),
+         fetch: fetch,
+         cacheDuration: cacheDuration,
+       );
 
   /// Creates CachedResource with persistent storage.
   ///
@@ -131,18 +131,19 @@ class CachedResource<K, V> {
     CacheDuration<K, V>? cacheDuration,
     StorageExecutor? executor,
   }) : this(
-          storage: ResourceConfig.instance
-              .requirePersistentStorageProvider()
-              .createStorage<K, V>(
-                storageName: cacheName,
-                decode: decode ??
-                    defaultStorageDecoder<V>(ResourceConfig.instance.logger),
-                executor: executor,
-                logger: ResourceConfig.instance.logger,
-              ),
-          fetch: fetch,
-          cacheDuration: cacheDuration,
-        );
+         storage: ResourceConfig.instance
+             .requirePersistentStorageProvider()
+             .createStorage<K, V>(
+               storageName: cacheName,
+               decode:
+                   decode ??
+                   defaultStorageDecoder<V>(ResourceConfig.instance.logger),
+               executor: executor,
+               logger: ResourceConfig.instance.logger,
+             ),
+         fetch: fetch,
+         cacheDuration: cacheDuration,
+       );
 
   /// Creates CachedResource with secure storage.
   ///
@@ -168,18 +169,19 @@ class CachedResource<K, V> {
     CacheDuration<K, V>? cacheDuration,
     bool internalCacheEnabled = false,
   }) : this(
-          storage: ResourceConfig.instance
-              .requireSecureStorageProvider()
-              .createStorage<K, V>(
-                storageName: cacheName,
-                decode: decode ??
-                    defaultStorageDecoder<V>(ResourceConfig.instance.logger),
-                logger: ResourceConfig.instance.logger,
-              ),
-          fetch: fetch,
-          cacheDuration: cacheDuration,
-          internalCacheEnabled: internalCacheEnabled,
-        );
+         storage: ResourceConfig.instance
+             .requireSecureStorageProvider()
+             .createStorage<K, V>(
+               storageName: cacheName,
+               decode:
+                   decode ??
+                   defaultStorageDecoder<V>(ResourceConfig.instance.logger),
+               logger: ResourceConfig.instance.logger,
+             ),
+         fetch: fetch,
+         cacheDuration: cacheDuration,
+         internalCacheEnabled: internalCacheEnabled,
+       );
 
   final ResourceStorage<K, V> _storage;
   final FetchCallable<K, V>? _fetch;
@@ -212,10 +214,10 @@ class CachedResource<K, V> {
     K key, {
     bool forceReload = false,
     bool allowLoadingState = false,
-  }) =>
-      asStream(key, forceReload: forceReload)
-          .where((r) => r.isNotLoading || (allowLoadingState && r.hasData))
-          .first;
+  }) => asStream(
+    key,
+    forceReload: forceReload,
+  ).where((r) => r.isNotLoading || (allowLoadingState && r.hasData)).first;
 
   /// Makes cache stale.
   ///
@@ -266,10 +268,10 @@ class CachedResource<K, V> {
   /// Closes all active subscriptions for the resource assigned to [key]
   /// and deletes its cached value from storage
   Future<void> remove(K key) => _lock.synchronized(() async {
-        await _resources[key]?.close();
-        _resources.remove(key);
-        await _storage.remove(key);
-      });
+    await _resources[key]?.close();
+    _resources.remove(key);
+    await _storage.remove(key);
+  });
 
   /// Completely clears resource storage
   /// and if [closeSubscriptions] closes all active subscriptions for resource
@@ -285,17 +287,17 @@ class CachedResource<K, V> {
 
   /// Completely clears resource storage used for cache
   Future<void> clearAllCache() => _lock.synchronized(() async {
-        // Notify resources before clearing the storage, so a fetch that is
-        // in flight right now will not write its result back to the storage.
-        for (final resource in _resources.values) {
-          resource.clearInternalCache();
-        }
-        await _storage.clear();
-        // And once more for a value that was read while storage was clearing.
-        for (final resource in _resources.values) {
-          resource.clearInternalCache();
-        }
-      });
+    // Notify resources before clearing the storage, so a fetch that is
+    // in flight right now will not write its result back to the storage.
+    for (final resource in _resources.values) {
+      resource.clearInternalCache();
+    }
+    await _storage.clear();
+    // And once more for a value that was read while storage was clearing.
+    for (final resource in _resources.values) {
+      resource.clearInternalCache();
+    }
+  });
 
   Future<NetworkBoundResource<K, V>> _ensureResource(K key) =>
       _lock.synchronized(() async {

@@ -51,14 +51,14 @@ class _SecretCodeWidgetState extends State<SecretCodeWidget> {
             _State(code: final String code) => Text(code),
             _State(hasError: true) => const Text('error!'),
             _State(isLoading: true) => const SizedBox(
-                height: 16,
-                width: 16,
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              height: 16,
+              width: 16,
+              child: Center(child: CircularProgressIndicator()),
+            ),
             _ => IconButton(
-                onPressed: _showCode,
-                icon: const Icon(Icons.remove_red_eye_outlined),
-              ),
+              onPressed: _showCode,
+              icon: const Icon(Icons.remove_red_eye_outlined),
+            ),
           },
         ],
       ),
@@ -79,9 +79,5 @@ class _State {
   final bool isLoading;
   final String? code;
 
-  _State({
-    this.hasError = false,
-    this.isLoading = false,
-    this.code,
-  });
+  _State({this.hasError = false, this.isLoading = false, this.code});
 }

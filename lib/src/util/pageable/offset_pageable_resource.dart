@@ -15,8 +15,8 @@ const defaultResourcePageSize = 15;
 const defaultIntersectionCount = 1;
 
 /// Callback to load items from the external source (server api, etc.)
-typedef LoadPageCallback<K, V> = Future<PageableResponse<V>> Function(
-    K key, int offset, int limit);
+typedef LoadPageCallback<K, V> =
+    Future<PageableResponse<V>> Function(K key, int offset, int limit);
 
 @Deprecated('Use PageableDataFactory instead')
 typedef OffsetPageableDataFactory<V> = PageableDataFactory<V>;
@@ -34,13 +34,13 @@ class OffsetPageableResource<K, V> {
     this.pageSize = defaultResourcePageSize,
     this.intersectionCount = defaultIntersectionCount,
     ResourceLogger? logger,
-  })  : assert(intersectionCount >= 0),
-        assert(pageSize > intersectionCount),
-        _loadPage = loadPage,
-        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
-        _logger = logger ?? ResourceConfig.instance.logger,
-        _storage = storage,
-        _pageableDataFactory = pageableDataFactory ?? PageableDataFactory<V>();
+  }) : assert(intersectionCount >= 0),
+       assert(pageSize > intersectionCount),
+       _loadPage = loadPage,
+       _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
+       _logger = logger ?? ResourceConfig.instance.logger,
+       _storage = storage,
+       _pageableDataFactory = pageableDataFactory ?? PageableDataFactory<V>();
 
   /// Creates pageable resource with default in-memory storage.
   OffsetPageableResource.inMemory(
@@ -51,17 +51,17 @@ class OffsetPageableResource<K, V> {
     this.pageSize = defaultResourcePageSize,
     this.intersectionCount = defaultIntersectionCount,
     ResourceLogger? logger,
-  })  : assert(intersectionCount >= 0),
-        assert(pageSize > intersectionCount),
-        _loadPage = loadPage,
-        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
-        _logger = logger ?? ResourceConfig.instance.logger,
-        _pageableDataFactory = pageableDataFactory ?? PageableDataFactory<V>(),
-        _storage = ResourceConfig.instance.inMemoryStorageFactory
-            .createStorage<K, PageableData<V>>(
-          storageName: storageName,
-          logger: logger ?? ResourceConfig.instance.logger,
-        );
+  }) : assert(intersectionCount >= 0),
+       assert(pageSize > intersectionCount),
+       _loadPage = loadPage,
+       _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
+       _logger = logger ?? ResourceConfig.instance.logger,
+       _pageableDataFactory = pageableDataFactory ?? PageableDataFactory<V>(),
+       _storage = ResourceConfig.instance.inMemoryStorageFactory
+           .createStorage<K, PageableData<V>>(
+             storageName: storageName,
+             logger: logger ?? ResourceConfig.instance.logger,
+           );
 
   /// Creates pageable resource with default persistent storage.
   ///
@@ -77,21 +77,24 @@ class OffsetPageableResource<K, V> {
     this.pageSize = defaultResourcePageSize,
     this.intersectionCount = defaultIntersectionCount,
     ResourceLogger? logger,
-  })  : assert(intersectionCount >= 0),
-        assert(pageSize > intersectionCount),
-        _loadPage = loadPage,
-        _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
-        _logger = logger ?? ResourceConfig.instance.logger,
-        _pageableDataFactory = pageableDataFactory ?? PageableDataFactory<V>(),
-        _storage = ResourceConfig.instance
-            .requirePersistentStorageProvider()
-            .createStorage<K, PageableData<V>>(
-              storageName: storageName,
-              decode: decodePageableData ??
-                  PageableData.defaultJsonStorageDecoder<V>(
-                      decode, logger ?? ResourceConfig.instance.logger),
-              logger: logger ?? ResourceConfig.instance.logger,
-            );
+  }) : assert(intersectionCount >= 0),
+       assert(pageSize > intersectionCount),
+       _loadPage = loadPage,
+       _cacheDuration = cacheDuration ?? CacheDuration.neverStale(),
+       _logger = logger ?? ResourceConfig.instance.logger,
+       _pageableDataFactory = pageableDataFactory ?? PageableDataFactory<V>(),
+       _storage = ResourceConfig.instance
+           .requirePersistentStorageProvider()
+           .createStorage<K, PageableData<V>>(
+             storageName: storageName,
+             decode:
+                 decodePageableData ??
+                 PageableData.defaultJsonStorageDecoder<V>(
+                   decode,
+                   logger ?? ResourceConfig.instance.logger,
+                 ),
+             logger: logger ?? ResourceConfig.instance.logger,
+           );
 
   /// Page size that used to load data from external source.
   /// Passing as [limit] param in [LoadPageCallback].
@@ -118,10 +121,10 @@ class OffsetPageableResource<K, V> {
 
   late final CachedResource<K, PageableData<V>> _cachedResource =
       CachedResource(
-    storage: _storage,
-    fetch: _loadFirstPage,
-    cacheDuration: _cacheDuration,
-  );
+        storage: _storage,
+        fetch: _loadFirstPage,
+        cacheDuration: _cacheDuration,
+      );
 
   /// Getter for he resource to access its methods.
   CachedResource<K, PageableData<V>> get resource => _cachedResource;
@@ -135,9 +138,10 @@ class OffsetPageableResource<K, V> {
   ///
   /// Call [loadNextPage] to load new page. After new page loaded it emits
   /// new resource with all loaded items: old + new page.
-  Stream<Resource<PageableData<V>>> asStream(K key,
-          {bool forceReload = false}) =>
-      _cachedResource.asStream(key, forceReload: forceReload);
+  Stream<Resource<PageableData<V>>> asStream(
+    K key, {
+    bool forceReload = false,
+  }) => _cachedResource.asStream(key, forceReload: forceReload);
 
   /// Makes cache stale.
   ///
@@ -151,12 +155,11 @@ class OffsetPageableResource<K, V> {
     K key, {
     bool reloadIfListened = true,
     bool emitLoadingOnReload = true,
-  }) =>
-      _cachedResource.invalidate(
-        key,
-        reloadIfListened: reloadIfListened,
-        emitLoadingOnReload: emitLoadingOnReload,
-      );
+  }) => _cachedResource.invalidate(
+    key,
+    reloadIfListened: reloadIfListened,
+    emitLoadingOnReload: emitLoadingOnReload,
+  );
 
   /// Closes all active subscriptions for the resource assigned to [key]
   /// and deletes its cached value from storage
@@ -203,26 +206,33 @@ class OffsetPageableResource<K, V> {
       final currentData = (await _cachedResource.getCachedValue(key));
       if (skipIfLoadedAll && currentData?.loadedAll == true) {
         _logger?.trace(
-            LoggerLevel.debug, 'PageableRes: All items are already loaded');
+          LoggerLevel.debug,
+          'PageableRes: All items are already loaded',
+        );
         return;
       }
 
       // Get offset with shift to overlay [intersectionCount] items
       var loadedCount = currentData?.items.length ?? 0;
       final offset = max(0, loadedCount - intersectionCount);
-      final expectedIntersection =
-          offset == 0 ? loadedCount : intersectionCount;
+      final expectedIntersection = offset == 0
+          ? loadedCount
+          : intersectionCount;
 
-      _logger?.trace(LoggerLevel.debug,
-          'PageableRes: Load next page with offset=[$offset]');
+      _logger?.trace(
+        LoggerLevel.debug,
+        'PageableRes: Load next page with offset=[$offset]',
+      );
 
       final nextPageResponse = await _loadPage(key, offset, pageSize);
       final nextPageItems = nextPageResponse.items;
 
       await _cachedResource.updateCachedValue(key, (data) {
         if (data != currentData) {
-          _logger?.trace(LoggerLevel.warning,
-              'PageableRes: Cached data was changed during loading next page => ignore next page data');
+          _logger?.trace(
+            LoggerLevel.warning,
+            'PageableRes: Cached data was changed during loading next page => ignore next page data',
+          );
           return data;
         }
         final oldItems = data?.items ?? <V>[];
@@ -235,8 +245,12 @@ class OffsetPageableResource<K, V> {
         );
       });
     } catch (error, trace) {
-      _logger?.trace(LoggerLevel.error, 'PageableRes: Error loading next page',
-          error, trace);
+      _logger?.trace(
+        LoggerLevel.error,
+        'PageableRes: Error loading next page',
+        error,
+        trace,
+      );
       rethrow;
     } finally {
       _loadingKeys.remove(key);
@@ -258,13 +272,16 @@ class OffsetPageableResource<K, V> {
       // Nothing to check.
       return;
     }
-    final expectedIntersection =
-        oldItems.sublist(max(oldItems.length - expectedIntersectionCount, 0));
+    final expectedIntersection = oldItems.sublist(
+      max(oldItems.length - expectedIntersectionCount, 0),
+    );
     final actualItems = nextPage.take(expectedIntersectionCount).toList();
 
     if (!DeepCollectionEquality().equals(actualItems, expectedIntersection)) {
-      _logger?.trace(LoggerLevel.warning,
-          'PageableRes: Data inconsistent: wrong intersection');
+      _logger?.trace(
+        LoggerLevel.warning,
+        'PageableRes: Data inconsistent: wrong intersection',
+      );
       throw const InconsistentPageDataException();
     }
   }
@@ -275,8 +292,10 @@ class OffsetPageableResource<K, V> {
     final items = firstPageResponse.items;
     // Try to detect if we can reuse cached data
     // to not reset cache to the first page.
-    final cache =
-        await _cachedResource.getCachedValue(key, synchronized: false);
+    final cache = await _cachedResource.getCachedValue(
+      key,
+      synchronized: false,
+    );
     if (cache != null && canReuseCache(cache, items)) {
       return cache;
     }

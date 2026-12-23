@@ -6,8 +6,9 @@ import 'package:cached_resource/cached_resource.dart';
 
 // Local persistent resource without [fetch] callback.
 class VisibilityRepository {
-  final _resource =
-      CachedResource<VisibilityGroup, bool>.persistent('visibility');
+  final _resource = CachedResource<VisibilityGroup, bool>.persistent(
+    'visibility',
+  );
 
   Stream<bool> watchVisibility(VisibilityGroup group) => _resource
       .asStream(group)

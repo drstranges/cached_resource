@@ -10,7 +10,8 @@ MemoryResourceStorage<String, int> _storageWithAge(Duration age) =>
     MemoryResourceStorage<String, int>(
       storageName: 'test',
       timestampProvider: TimestampProvider.from(
-          () => DateTime.now().millisecondsSinceEpoch - age.inMilliseconds),
+        () => DateTime.now().millisecondsSinceEpoch - age.inMilliseconds,
+      ),
     );
 
 void main() {
@@ -18,8 +19,10 @@ void main() {
 
   group('stream of resource with fetch', () {
     test('emits loading and then fetched value', () async {
-      final resource =
-          CachedResource<String, int>.inMemory('test', fetch: (_) async => 1);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => 1,
+      );
       final recorder = Recorder(resource.asStream(key));
       await pump();
       expect(recorder.log, ['loading(null)', 'success(1)']);
@@ -29,8 +32,10 @@ void main() {
 
     test('new subscriber receives cached value without fetch', () async {
       var calls = 0;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => ++calls);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => ++calls,
+      );
       await resource.get(key);
 
       final recorder = Recorder(resource.asStream(key));
@@ -58,10 +63,13 @@ void main() {
     test('all subscribers share one fetch and receive each update', () async {
       var calls = 0;
       final fetch = Completer<int>();
-      final resource = CachedResource<String, int>.inMemory('test', fetch: (_) {
-        calls++;
-        return fetch.future;
-      });
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) {
+          calls++;
+          return fetch.future;
+        },
+      );
       final first = Recorder(resource.asStream(key));
       final second = Recorder(resource.asStream(key));
       final third = resource.get(key);
@@ -81,8 +89,10 @@ void main() {
 
     test('resource can be listened again after cancel', () async {
       var calls = 0;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => ++calls);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => ++calls,
+      );
       final first = Recorder(resource.asStream(key));
       await pump();
       await first.cancel();
@@ -98,11 +108,13 @@ void main() {
 
     test('resources of different keys are independent', () async {
       final requested = <String>[];
-      final resource =
-          CachedResource<String, String>.inMemory('test', fetch: (key) async {
-        requested.add(key);
-        return 'value of $key';
-      });
+      final resource = CachedResource<String, String>.inMemory(
+        'test',
+        fetch: (key) async {
+          requested.add(key);
+          return 'value of $key';
+        },
+      );
       final a = Recorder(resource.asStream('a'));
       expect((await resource.get('b')).data, 'value of b');
       await pump();
@@ -118,8 +130,10 @@ void main() {
 
     test('forceReload fetches even if cache is not stale', () async {
       var calls = 0;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => ++calls);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => ++calls,
+      );
       await resource.get(key);
 
       final recorder = Recorder(resource.asStream(key, forceReload: true));
@@ -153,8 +167,11 @@ void main() {
       serverData = [1, 2, 3];
       await resource.invalidate(key, emitLoadingOnReload: false);
       await pump();
-      expect(recorder.log,
-          ['loading(null)', 'success([1, 2])', 'success([1, 2, 3])']);
+      expect(recorder.log, [
+        'loading(null)',
+        'success([1, 2])',
+        'success([1, 2, 3])',
+      ]);
       await recorder.cancel();
     });
 
@@ -181,7 +198,7 @@ void main() {
       await resource.updateCachedValue(key, (value) => List.of(value!));
       await pump();
       expect(recorder.successes, [
-        [1, 2]
+        [1, 2],
       ]);
 
       await resource.putValue(key, [3]);
@@ -260,9 +277,11 @@ void main() {
       final resource = CachedResource<String, int>(
         storage: _storageWithAge(const Duration(minutes: 2)),
         fetch: (_) async => ++calls,
-        cacheDuration: CacheDuration.of((key, _) => key == 'short'
-            ? const CacheDuration(minutes: 1)
-            : const CacheDuration.neverStale()),
+        cacheDuration: CacheDuration.of(
+          (key, _) => key == 'short'
+              ? const CacheDuration(minutes: 1)
+              : const CacheDuration.neverStale(),
+        ),
       );
       await resource.get('short');
       await resource.get('long');
@@ -277,8 +296,10 @@ void main() {
   group('get', () {
     test('never returns loading state by default', () async {
       final fetch = Completer<int>();
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) => fetch.future);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) => fetch.future,
+      );
       final result = resource.get(key);
       await pump();
       fetch.complete(1);
@@ -290,8 +311,10 @@ void main() {
     test('returns loading state with data if allowed', () async {
       final fetches = [Future.value(1), Completer<int>().future];
       var calls = 0;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) => fetches[calls++]);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) => fetches[calls++],
+      );
       // Without cached data it waits for result even if loading state allowed
       final first = await resource.get(key, allowLoadingState: true);
       expect(describe(first), 'success(1)');
@@ -302,23 +325,27 @@ void main() {
       expect(describe(second), 'loading(1)');
     });
 
-    test('returns error without data if fetch failed and cache is empty',
-        () async {
-      final error = StateError('error');
-      var fail = true;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => fail ? throw error : 1);
-      final failed = await resource.get(key);
-      expect(failed.isError, isTrue);
-      expect(failed.hasData, isFalse);
-      expect(failed.error, same(error));
-      expect(failed.errorMessage, isNotNull);
-      expect(failed.stackTrace, isNotNull);
+    test(
+      'returns error without data if fetch failed and cache is empty',
+      () async {
+        final error = StateError('error');
+        var fail = true;
+        final resource = CachedResource<String, int>.inMemory(
+          'test',
+          fetch: (_) async => fail ? throw error : 1,
+        );
+        final failed = await resource.get(key);
+        expect(failed.isError, isTrue);
+        expect(failed.hasData, isFalse);
+        expect(failed.error, same(error));
+        expect(failed.errorMessage, isNotNull);
+        expect(failed.stackTrace, isNotNull);
 
-      // Next request tries to fetch again
-      fail = false;
-      expect(describe(await resource.get(key)), 'success(1)');
-    });
+        // Next request tries to fetch again
+        fail = false;
+        expect(describe(await resource.get(key)), 'success(1)');
+      },
+    );
 
     test('returns error with stale data if fetch failed', () async {
       var fail = false;
@@ -341,8 +368,10 @@ void main() {
 
     setUp(() {
       calls = 0;
-      resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => ++calls);
+      resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => ++calls,
+      );
     });
 
     test('getCachedValue does not trigger fetch', () async {
@@ -415,17 +444,19 @@ void main() {
       await recorder.cancel();
     });
 
-    test('value created by updateCachedValue is replaced by fetched one',
-        () async {
-      // The value did not come from the fetch, so it is stale.
-      await resource.updateCachedValue(key, (value) => value ?? 100);
-      expect(await resource.getCachedValue(key), 100);
+    test(
+      'value created by updateCachedValue is replaced by fetched one',
+      () async {
+        // The value did not come from the fetch, so it is stale.
+        await resource.updateCachedValue(key, (value) => value ?? 100);
+        expect(await resource.getCachedValue(key), 100);
 
-      final recorder = Recorder(resource.asStream(key));
-      await pump();
-      expect(recorder.log, ['loading(100)', 'success(1)']);
-      await recorder.cancel();
-    });
+        final recorder = Recorder(resource.asStream(key));
+        await pump();
+        expect(recorder.log, ['loading(100)', 'success(1)']);
+        await recorder.cancel();
+      },
+    );
 
     test('remove deletes value and closes subscriptions', () async {
       final recorder = Recorder(resource.asStream(key));
@@ -486,8 +517,10 @@ void main() {
 
     setUp(() {
       calls = 0;
-      resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => ++calls);
+      resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => ++calls,
+      );
     });
 
     test('emits loading with data and then reloaded value', () async {
@@ -495,8 +528,12 @@ void main() {
       await pump();
       await resource.invalidate(key);
       await pump();
-      expect(recorder.log,
-          ['loading(null)', 'success(1)', 'loading(1)', 'success(2)']);
+      expect(recorder.log, [
+        'loading(null)',
+        'success(1)',
+        'loading(1)',
+        'success(2)',
+      ]);
       await recorder.cancel();
     });
 
@@ -509,35 +546,43 @@ void main() {
       await recorder.cancel();
     });
 
-    test('does not reload listened resource if reloadIfListened is false',
-        () async {
-      final recorder = Recorder(resource.asStream(key));
-      await pump();
-      await resource.invalidate(key, reloadIfListened: false);
-      await pump();
-      expect(calls, 1);
-      // Invalidated value is kept in cache for offline usage
-      expect(await resource.getCachedValue(key), 1);
+    test(
+      'does not reload listened resource if reloadIfListened is false',
+      () async {
+        final recorder = Recorder(resource.asStream(key));
+        await pump();
+        await resource.invalidate(key, reloadIfListened: false);
+        await pump();
+        expect(calls, 1);
+        // Invalidated value is kept in cache for offline usage
+        expect(await resource.getCachedValue(key), 1);
 
-      // But it is stale, so next request fetches it
-      expect(describe(await resource.get(key)), 'success(2)');
-      await pump();
-      expect(recorder.successes, [1, 2]);
-      await recorder.cancel();
-    });
+        // But it is stale, so next request fetches it
+        expect(describe(await resource.get(key)), 'success(2)');
+        await pump();
+        expect(recorder.successes, [1, 2]);
+        await recorder.cancel();
+      },
+    );
 
     test('invalidated value is available if reload failed', () async {
       var fail = false;
-      final resource = CachedResource<String, int>.inMemory('test',
-          fetch: (_) async => fail ? throw StateError('error') : 1);
+      final resource = CachedResource<String, int>.inMemory(
+        'test',
+        fetch: (_) async => fail ? throw StateError('error') : 1,
+      );
       final recorder = Recorder(resource.asStream(key));
       await pump();
 
       fail = true;
       await resource.invalidate(key);
       await pump();
-      expect(recorder.log,
-          ['loading(null)', 'success(1)', 'loading(1)', 'error(1)']);
+      expect(recorder.log, [
+        'loading(null)',
+        'success(1)',
+        'loading(1)',
+        'error(1)',
+      ]);
 
       // Cache is still stale, so next request tries again
       fail = false;

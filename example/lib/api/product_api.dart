@@ -10,7 +10,9 @@ class ProductApi {
   final Map<String, List<ProductStore>> _productStores = {};
 
   List<ProductStore> _getAllProductStores(
-      String productId, String productTitle) {
+    String productId,
+    String productTitle,
+  ) {
     return _productStores.putIfAbsent(
       productId,
       () => List.generate(
@@ -34,22 +36,26 @@ class ProductApi {
         return result;
       });
 
-  Future<ProductDetails> getProductDetails(String id) =>
-      Future.delayed(const Duration(seconds: 1), () {
-        final (index, productDetails) = _productDetails.indexed
-            .firstWhere((pair) => pair.$2.baseInfo.id == id);
-        // simulate price update
-        final result = productDetails.copyWith(
-            baseInfo:
-                productDetails.baseInfo.copyWith(price: _priceByIndex(index)));
-        return result;
-      });
+  Future<ProductDetails> getProductDetails(String id) => Future.delayed(
+    const Duration(seconds: 1),
+    () {
+      final (index, productDetails) = _productDetails.indexed.firstWhere(
+        (pair) => pair.$2.baseInfo.id == id,
+      );
+      // simulate price update
+      final result = productDetails.copyWith(
+        baseInfo: productDetails.baseInfo.copyWith(price: _priceByIndex(index)),
+      );
+      return result;
+    },
+  );
 
   Future<void> deleteProduct(String productId) =>
       Future.delayed(const Duration(seconds: 1), () async {
         _products.removeWhere((product) => product.id == productId);
-        _productDetails
-            .removeWhere((product) => product.baseInfo.id == productId);
+        _productDetails.removeWhere(
+          (product) => product.baseInfo.id == productId,
+        );
       });
 
   Future<String> getProductSecretCode(String id) =>
@@ -59,27 +65,33 @@ class ProductApi {
       });
 
   Future<ApiPageableResponse<ProductStore>> getProductStoresPageable(
-          String productId, int offset, int limit) =>
-      Future.delayed(const Duration(seconds: 1), () {
-        final productTitle =
-            _products.firstWhere((product) => product.id == productId).title;
-        final allItems = _getAllProductStores(productId, productTitle);
-        final items = allItems.skip(offset).take(limit).toList();
-        return ApiPageableResponse(items: items, totalCount: allItems.length);
-      });
+    String productId,
+    int offset,
+    int limit,
+  ) => Future.delayed(const Duration(seconds: 1), () {
+    final productTitle = _products
+        .firstWhere((product) => product.id == productId)
+        .title;
+    final allItems = _getAllProductStores(productId, productTitle);
+    final items = allItems.skip(offset).take(limit).toList();
+    return ApiPageableResponse(items: items, totalCount: allItems.length);
+  });
 
   Future<ApiPageableResponse<ProductStore>> getProductStoresPageSizable(
-          String productId, int page, int size) =>
-      Future.delayed(const Duration(seconds: 1), () {
-        debugPrint('getProductStoresPageSizable: $page, $size');
-        final offset = (page - 1) * size;
-        return getProductStoresPageable(productId, offset, size);
-      });
+    String productId,
+    int page,
+    int size,
+  ) => Future.delayed(const Duration(seconds: 1), () {
+    debugPrint('getProductStoresPageSizable: $page, $size');
+    final offset = (page - 1) * size;
+    return getProductStoresPageable(productId, offset, size);
+  });
 
   Future<void> addProductStoreOnTop(String productId, String storeName) =>
       Future.delayed(const Duration(seconds: 1), () {
-        final productTitle =
-            _products.firstWhere((product) => product.id == productId).title;
+        final productTitle = _products
+            .firstWhere((product) => product.id == productId)
+            .title;
         final allItems = _getAllProductStores(productId, productTitle);
         allItems.insert(0, ProductStore(name: storeName));
       });
@@ -96,10 +108,7 @@ class ApiPageableResponse<T> {
   ApiPageableResponse({required this.items, required this.totalCount});
 
   Map<String, dynamic> toJson() {
-    return {
-      'items': items,
-      'totalCount': totalCount,
-    };
+    return {'items': items, 'totalCount': totalCount};
   }
 
   factory ApiPageableResponse.fromJson(
@@ -129,12 +138,7 @@ class Product {
   });
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'title': title,
-      'iconUrl': iconUrl,
-      'price': price,
-    };
+    return {'id': id, 'title': title, 'iconUrl': iconUrl, 'price': price};
   }
 
   factory Product.fromJson(Map<String, dynamic> json) {
@@ -170,16 +174,10 @@ class ProductDetails {
   final Product baseInfo;
   final String extraDescription;
 
-  ProductDetails({
-    required this.baseInfo,
-    required this.extraDescription,
-  });
+  ProductDetails({required this.baseInfo, required this.extraDescription});
 
   Map<String, dynamic> toJson() {
-    return {
-      'baseInfo': baseInfo,
-      'extraDescription': extraDescription,
-    };
+    return {'baseInfo': baseInfo, 'extraDescription': extraDescription};
   }
 
   factory ProductDetails.fromJson(Map<String, dynamic> map) {
@@ -189,10 +187,7 @@ class ProductDetails {
     );
   }
 
-  ProductDetails copyWith({
-    Product? baseInfo,
-    String? extraDescription,
-  }) {
+  ProductDetails copyWith({Product? baseInfo, String? extraDescription}) {
     return ProductDetails(
       baseInfo: baseInfo ?? this.baseInfo,
       extraDescription: extraDescription ?? this.extraDescription,
@@ -228,30 +223,10 @@ final _products = <Product>[
     iconUrl: 'phone_android',
     price: "\$499",
   ),
-  Product(
-    id: '2',
-    title: "Laptop",
-    iconUrl: 'laptop',
-    price: "\$999",
-  ),
-  Product(
-    id: '3',
-    title: "Headphones",
-    iconUrl: 'headphones',
-    price: "\$149",
-  ),
-  Product(
-    id: '4',
-    title: "Smartwatch",
-    iconUrl: 'watch',
-    price: "\$299",
-  ),
-  Product(
-    id: '5',
-    title: "Tablet",
-    iconUrl: 'tablet',
-    price: "\$399",
-  ),
+  Product(id: '2', title: "Laptop", iconUrl: 'laptop', price: "\$999"),
+  Product(id: '3', title: "Headphones", iconUrl: 'headphones', price: "\$149"),
+  Product(id: '4', title: "Smartwatch", iconUrl: 'watch', price: "\$299"),
+  Product(id: '5', title: "Tablet", iconUrl: 'tablet', price: "\$399"),
   Product(
     id: '6',
     title: "Wireless Speaker",
@@ -264,12 +239,7 @@ final _products = <Product>[
     iconUrl: 'videogame_asset',
     price: "\$399",
   ),
-  Product(
-    id: '8',
-    title: "Camera",
-    iconUrl: 'camera',
-    price: "\$599",
-  ),
+  Product(id: '8', title: "Camera", iconUrl: 'camera', price: "\$599"),
   Product(
     id: '9',
     title: "Fitness Tracker",
