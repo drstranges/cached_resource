@@ -17,7 +17,7 @@ dependencies:
   cached_resource: ^1.3.0
   # Optional storages, see below:
   resource_storage_hive: ^1.1.0
-  resource_storage_secure: ^1.1.0
+  resource_storage_secure: ^2.0.0
 ```
 
 Requirements:
@@ -27,7 +27,7 @@ Requirements:
 | `cached_resource`         | 1.3.0   | >= 3.8 | -       |
 | `resource_storage`        | 1.1.0   | >= 3.8 | -       |
 | `resource_storage_hive`   | 1.1.0   | >= 3.8 | >= 3.32 |
-| `resource_storage_secure` | 1.1.0   | >= 3.8 | >= 3.32 |
+| `resource_storage_secure` | 2.0.0   | >= 3.8 | >= 3.35 |
 
 ### Resource Storage
 
@@ -39,9 +39,10 @@ Other storages should be added as new dependencies:
    storage based on [hive](https://pub.dev/packages/hive) with simple JSON decoder.
 2. [resource_storage_secure](https://pub.dev/packages/resource_storage_secure) - secure persistent
    storage based [flutter_secure_storage](https://pub.dev/packages/flutter_secure_storage) with
-   simple JSON decoder. Since version 1.1.0 it uses `flutter_secure_storage` v10: on Android
-   the minimum SDK is 23 and the data stored by previous versions is migrated automatically
-   on first access.
+   simple JSON decoder. Since version 2.0.0 it uses `flutter_secure_storage` v11: on Android
+   the minimum SDK is 24. Warning: version 2.0.0 can not read the data stored on Android
+   by versions before 1.1.0, see the
+   [upgrade warning](https://pub.dev/packages/resource_storage_secure#warning-upgrade-from-versions-before-110-android).
 
 ### Configuration
 
